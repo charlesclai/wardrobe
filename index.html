@@ -53,12 +53,14 @@ textarea{resize:vertical;min-height:76px;line-height:1.45}
 .chip[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--on-fill)}
 .chip i{width:13px;height:13px;border-radius:4px;border:1px solid rgba(128,110,90,.45)}
 .card{background:var(--panel);border-radius:16px;padding:16px;margin-top:14px}
+.sec-box{margin-top:14px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.sec-box>b{display:block;font-size:13px;color:var(--ink);font-weight:650;margin-bottom:6px}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid currentColor;border-radius:3px;color:var(--sell);white-space:nowrap}
 .empty{padding:34px 0;color:var(--ink-2)}
 .empty h2{margin-bottom:8px;color:var(--ink)}
 .note{margin-top:14px;padding:13px 15px;border-radius:12px;background:var(--panel);font-size:14px;color:var(--ink-2)}
 .checks{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
-.check{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--ink);font-size:14px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--ground);color:var(--ink);font-size:14px}
 .check input{width:18px;height:18px;accent-color:var(--fill)}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
 .tools .q-wide{grid-column:1 / -1}
@@ -119,7 +121,6 @@ details.fold .items{padding:0;margin:0 0 10px}
 .cal button.today{border:2px solid var(--accent)}
 .cal button.plan::after{content:"";position:absolute;right:5px;bottom:5px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--ground)}
 
-/* Dialog & sheet layout locked for narrow/folded cover screens */
 dialog{border:0;padding:0;margin:0;color:var(--ink);background:var(--ground);max-width:100%;max-height:100%;box-sizing:border-box}
 dialog::backdrop{background:rgba(30,20,16,.55)}
 .sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;max-width:100%;height:calc(100dvh - env(safe-area-inset-top,0px));max-height:calc(100dvh - env(safe-area-inset-top,0px));margin:0;border-radius:18px 18px 0 0;overflow:hidden;contain:layout style}
@@ -599,8 +600,17 @@ document.addEventListener("click", e => {
   const caption = p ? tileLabel(p) : (img.alt || "");
   openLightbox(img.currentSrc || img.src, caption, id);
 }, true);
+const isDayWorn = d => d.status === "worn" || (d.date && d.date <= iso() && d.status !== "planned_future");
 let wearMap = new Map();
-const countWears = () => { wearMap = new Map(); S.days.filter(d => d.status === "worn").forEach(d => d.pieces.forEach(id => { const w = wearMap.get(id) || {n:0,last:""}; w.n++; if (d.date > w.last) w.last = d.date; wearMap.set(id, w); })); };
+const countWears = () => {
+  wearMap = new Map();
+  S.days.filter(d => d.status === "worn" || (d.date && d.date <= iso())).forEach(d => d.pieces.forEach(id => {
+    const w = wearMap.get(id) || {n:0,last:""};
+    w.n++;
+    if (d.date > w.last) w.last = d.date;
+    wearMap.set(id, w);
+  }));
+};
 const wears = id => wearMap.get(id) || {n:0,last:""};
 const randomPick = arr => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
 
@@ -643,8 +653,8 @@ function colorHarmonyScore(piecesList) {
   if (nonNeutral.length <= 1) score += 4;
   if (nonNeutral.length === 2 && ((nonNeutral.includes("cool") && nonNeutral.includes("earth")) || (nonNeutral.includes("warm") && nonNeutral.includes("neutral")))) score += 2;
   const nonMonoFamilies = [...new Set(families.filter(f => f !== "monochrome" && f !== "Multi / pattern"))];
-  if (nonMonoFamilies.length === 0) score += 3; // monochromatic / neutral scheme
-  else if (nonMonoFamilies.length === 1) score += 5; // tonal scheme
+  if (nonMonoFamilies.length === 0) score += 3;
+  else if (nonMonoFamilies.length === 1) score += 5;
   else if (nonMonoFamilies.length === 2) {
     const pair = new Set(nonMonoFamilies);
     if ((pair.has("blue") && pair.has("tan")) || (pair.has("green") && pair.has("tan")) || (pair.has("blue") && pair.has("red"))) score += 3;
@@ -699,13 +709,19 @@ function scorePieceForWeather(p, band, requiredFormality, isActivity) {
   else if (requiredFormality === "athletic" && f !== "athletic") s -= 6;
   else if (requiredFormality !== "athletic" && f === "athletic" && p.cat !== "Shoes") s -= 6;
   if (isShorts(p) && band !== "hot" && requiredFormality !== "athletic") s -= 10;
-  if (band === "hot") s += w === "light" ? 4 : w === "mid" ? 1 : -5;
-  else if (band === "mild") s += w === "mid" ? 4 : 1;
-  else if (band === "cool") s += w === "mid" ? 3 : w === "heavy" ? 3 : -2;
-  else s += w === "heavy" ? 4 : w === "mid" ? 2 : -4;
+
+  // Warmth semantics: mid = all seasons/temps, heavy = cold only, light = warm/hot only
+  if (w === "mid") {
+    s += 3;
+  } else if (w === "heavy") {
+    s += band === "cold" ? 6 : -14;
+  } else if (w === "light") {
+    s += band === "hot" ? 6 : band === "mild" ? 3 : -14;
+  }
+
   const mats = materialProfile(p);
   if (band === "hot" && mats.includes("breathable")) s += 3;
-  if ((band === "cool" || band === "cold") && (mats.includes("textured_warm") || mats.includes("structured"))) s += 3;
+  if (band === "cold" && (mats.includes("textured_warm") || mats.includes("structured"))) s += 3;
   if (isActivity && mats.includes("technical")) s += 2;
   return s;
 }
@@ -1022,10 +1038,9 @@ function pieceForm(p, sheetOpts = {}) {
     ${field("What is it?", text("p-name", p.name, 'maxlength="90" placeholder="e.g. Oxford shirt"'))}
     <div class="two">${field("Brand", text("p-brand", p.brand, 'maxlength="60" list="brands"'))}${field("Type", `<select id="p-cat">${opts(CATS,p.cat)}</select>`)}</div>
     <datalist id="brands">${[...new Set(S.pieces.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
-    <div id="p-style-attrs"${hideWarmth ? " hidden" : ""}>${field("Warmth", `<select id="p-warmth">${opts(WARMTH.map(x=>[x,x]),inferWarmth(p))}</select>`)}</div>
+    <div id="p-style-attrs"${hideWarmth ? " hidden" : ""}>${field("Warmth", `<select id="p-warmth">${opts([["light","light — warm / hot weather only"],["mid","mid — all seasons & temperatures"],["heavy","heavy — cold weather only"]],inferWarmth(p))}</select>`)}</div>
     <div class="f">Activity tags<div class="checks">${ACTIVITY_TAGS.map(a => `<label class="check"><input type="checkbox" class="p-act" value="${a}"${acts.has(a) ? " checked" : ""}>${ACTIVITY_LABELS[a]}</label>`).join("")}</div></div>
-    <div class="f"><label class="check"><input type="checkbox" id="p-everyday"${everydayOn ? " checked" : ""}>Eligible for everyday outfits</label><p class="hint" style="margin-top:4px">Allows this piece in the everyday outfits pool (activity tags stay intact).</p></div>
-    <div class="f"><label class="check"><input type="checkbox" id="p-excl"${isExcluded(p) ? " checked" : ""}>Exclude from ALL outfit recommendations</label><p class="hint" style="margin-top:4px">Blocks this piece from every recommendation, including everyday and activity outfits.</p></div>
+    <div class="sec-box"><b>Outfit eligibility</b><div class="checks"><label class="check"><input type="checkbox" id="p-everyday"${everydayOn ? " checked" : ""}>Eligible for everyday outfits</label><label class="check"><input type="checkbox" id="p-excl"${isExcluded(p) ? " checked" : ""}>Exclude from ALL outfit recommendations</label></div><p class="hint" style="margin-top:8px">Everyday eligibility controls the everyday outfit pool; Exclude all blocks the piece from every recommendation, including activities.</p></div>
     ${field("Size", text("p-size", p.size, 'maxlength="20"'))}
     <div class="chips" id="p-sizes" style="margin:-8px -3px 14px"></div>
     <div class="f">Color<input type="hidden" id="p-color" value="${esc(p.color)}"><div class="chips wraps">${COLORS.map(c => `<button class="chip" type="button" data-a="pcolor" data-v="${esc(c[0])}" aria-pressed="${p.color === c[0]}"><i style="${sw(c[0])}"></i>${esc(c[0])}</button>`).join("")}</div></div>
@@ -1140,15 +1155,16 @@ function rOutfits() {
 const dayMeta = d => [d.city || V.city, d.tempF != null ? `${d.tempF}°F` : ""].filter(Boolean).join(" · ");
 const dayRow = d => {
   const t = parse(d.date), isToday = d.date === iso();
-  const titleText = d.name || (isToday ? "Today" : d.date === shift(1) ? "Tomorrow" : d.status === "worn" ? "What I wore" : "Planned");
+  const assumedWorn = d.status === "worn" || d.date <= iso();
+  const titleText = d.name || (isToday ? "Today" : d.date === shift(1) ? "Tomorrow" : assumedWorn ? "Worn" : "Planned");
   const todayBadge = isToday && !/^today$/i.test(titleText) ? ` <span class="today-pill">Today</span>` : "";
-  return `<article class="day${isToday ? " today" : ""}${d.loved ? " loved" : ""}"><div class="d"><b>${t.getDate()}</b>${t.toLocaleDateString(undefined,{weekday:"short"})}</div><div><div class="head"><div><h3>${esc(titleText)}${todayBadge}${d.loved ? ' <span aria-label="Loved it">♥</span>' : ""}</h3><small class="count">${esc(dayMeta(d))}</small></div><div class="row">${d.status === "planned" ? `<button class="btn small" type="button" data-a="randday" data-v="${d.date}" data-id="${esc(d.id)}">Randomize</button>` : ""}<button class="btn small" type="button" data-a="day" data-id="${esc(d.id)}">Edit</button></div></div>${strip(d.pieces)}${d.note ? `<p class="hint" style="margin-top:6px">${esc(d.note)}</p>` : ""}${d.status === "planned" && d.date <= iso() ? `<button class="btn small main" style="margin-top:8px" type="button" data-a="markworn" data-id="${esc(d.id)}">I wore this</button>` : ""}</div></article>`;
+  return `<article class="day${isToday ? " today" : ""}${d.loved ? " loved" : ""}"><div class="d"><b>${t.getDate()}</b>${t.toLocaleDateString(undefined,{weekday:"short"})}</div><div><div class="head"><div><h3>${esc(titleText)}${todayBadge}${d.loved ? ' <span aria-label="Loved it">♥</span>' : ""}</h3><small class="count">${esc(dayMeta(d))}</small></div><div class="row"><button class="btn small" type="button" data-a="randday" data-v="${d.date}" data-id="${esc(d.id)}">Randomize</button><button class="btn small" type="button" data-a="day" data-id="${esc(d.id)}">Edit</button></div></div>${strip(d.pieces)}${d.note ? `<p class="hint" style="margin-top:6px">${esc(d.note)}</p>` : ""}</div></article>`;
 };
 function rWorn() {
-  const due = S.days.filter(d => d.status === "planned" && d.date <= iso()).sort((a,b) => b.date.localeCompare(a.date)), worn = S.days.filter(d => d.status === "worn").sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const worn = S.days.filter(d => d.status === "worn" || (d.date && d.date <= iso())).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   let m = "";
-  return `<div class="row" style="margin-top:16px"><button class="btn main" type="button" data-a="logday" data-v="worn">+ Log what I wore</button></div>${due.length ? `<h3 class="month">Did you wear these?</h3>${due.map(dayRow).join("")}` : ""}` +
-    (worn.map(d => { const k = parse(d.date).toLocaleDateString(undefined,{month:"long",year:"numeric"}), h = k !== m ? `<h3 class="month">${k}</h3>` : ""; m = k; return h + dayRow(d); }).join("") || (due.length ? "" : `<p class="empty">Log an outfit each day and you'll see what you reach for.</p>`));
+  return `<div class="row" style="margin-top:16px"><button class="btn main" type="button" data-a="logday" data-v="worn">+ Log what I wore</button></div>` +
+    (worn.map(d => { const k = parse(d.date).toLocaleDateString(undefined,{month:"long",year:"numeric"}), h = k !== m ? `<h3 class="month">${k}</h3>` : ""; m = k; return h + dayRow(d); }).join("") || `<p class="empty">Log an outfit each day and you'll see what you reach for.</p>`);
 }
 function rPlanned() {
   const [y,m] = V.month.split("-").map(Number), first = new Date(y,m-1,1), n = new Date(y,m,0).getDate();
@@ -1157,7 +1173,7 @@ function rPlanned() {
   const week = [0,1,2,3,4,5,6].map(i => { const k = shift(i), t = parse(k), ds = S.days.filter(d => d.date === k), l = i === 0 ? "Today" : i === 1 ? "Tomorrow" : t.toLocaleDateString(undefined,{weekday:"long"});
     return ds.length ? ds.map(dayRow).join("") : `<article class="day${i === 0 ? " today" : ""}"><div class="d"><b>${t.getDate()}</b>${t.toLocaleDateString(undefined,{weekday:"short"})}</div><div class="head"><span class="count">${l}${i === 0 ? ` <span class="today-pill">Today</span>` : ""} · ${esc(V.city)}</span><div class="row"><button class="btn small" type="button" data-a="randday" data-v="${k}">Randomize</button><button class="btn small" type="button" data-a="planday" data-v="${k}">+ Plan</button></div></div></article>`; }).join("");
   const next = S.days.filter(d => d.status === "planned" && d.date > shift(6)).sort((a,b) => a.date.localeCompare(b.date));
-  return `${weatherBar()}<div class="row" style="margin-top:12px"><button class="btn main" type="button" data-a="suggestday">Suggest weather-matched outfit</button></div><h2 style="margin-top:18px">Next 7 days</h2>${week}<div class="head" style="margin-top:30px"><button class="btn small" type="button" data-a="month" data-v="-1" aria-label="Previous month">‹</button><h2>${first.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h2><button class="btn small" type="button" data-a="month" data-v="1" aria-label="Next month">›</button></div><div class="cal">${[0,1,2,3,4,5,6].map(i => `<span>${new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:"narrow"})}</span>`).join("")}${"<i></i>".repeat(first.getDay())}${cells}</div>${next.length ? `<h3 class="month">Later</h3>${next.map(dayRow).join("")}` : ""}`;
+  return `${weatherBar()}<h2 style="margin-top:18px">Next 7 days</h2>${week}<div class="head" style="margin-top:30px"><button class="btn small" type="button" data-a="month" data-v="-1" aria-label="Previous month">‹</button><h2>${first.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h2><button class="btn small" type="button" data-a="month" data-v="1" aria-label="Next month">›</button></div><div class="cal">${[0,1,2,3,4,5,6].map(i => `<span>${new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:"narrow"})}</span>`).join("")}${"<i></i>".repeat(first.getDay())}${cells}</div>${next.length ? `<h3 class="month">Later</h3>${next.map(dayRow).join("")}` : ""}`;
 }
 
 let formPieces = [];
@@ -1326,13 +1342,6 @@ const ACT = {
   otab: b => { V.otab = b.dataset.v; rOutfits(); }, atab: b => { V.atab = b.dataset.v; rActivities(); },
   month: b => { const [y,m] = V.month.split("-").map(Number); V.month = iso(new Date(y, m-1+Number(b.dataset.v), 1)).slice(0,7); rOutfits(); },
   day: b => dayForm(rec("days", b.dataset.id)), logday: b => dayForm({status:b.dataset.v}),
-  suggestday: async () => {
-    const date = iso();
-    const tempF = (await fetchCityForecastTemp(V.city, date)) ?? V.tempF;
-    const pieces = buildCoherentLook(tempF, "", {date, randomize:true});
-    if (!pieces.length) return toast("Add some everyday-eligible pieces first");
-    dayForm({date, status:"planned", city:V.city, tempF, pieces, name:`${V.city} · ${tempF}°F`});
-  },
   randday: async b => {
     const date = b.dataset.v || iso();
     const existing = b.dataset.id ? rec("days", b.dataset.id) : null;
@@ -1341,18 +1350,26 @@ const ACT = {
     const avoidIds = new Set([...(existing && existing.pieces ? existing.pieces : []), ...formPieces]);
     const pieces = buildCoherentLook(tempF, "", {date, ignoreDayId: existing ? existing.id : "", avoidIds, randomize:true});
     if (!pieces.length) return toast("Add some everyday-eligible pieces first");
+    const status = existing ? existing.status : (date <= iso() ? "worn" : "planned");
+    const nextDay = {
+      ...(existing || {id:uid(), name:"", note:"", loved:false}),
+      date,
+      status,
+      city,
+      tempF,
+      pieces
+    };
+    await save("days", nextDay);
     if ($("sheet").open && $("fp")) {
       formPieces = pieces;
-      dirty = true;
+      dirty = false;
       if ($("d-temp")) $("d-temp").value = String(tempF);
       rForm();
-      toast("Randomized outfit");
-    } else {
-      dayForm({...(existing || {}), date, status:"planned", city, tempF, pieces, name: (existing && existing.name) || `${city} · ${tempF}°F`});
     }
+    render();
+    toast("Randomized outfit");
   },
   calday: b => { const k = b.dataset.v, ds = S.days.filter(d => d.date === k); dayForm(ds.find(d => d.status === "worn") || ds[0] || {date:k, status:k < iso() ? "worn" : "planned", city:V.city}); },
-  markworn: async b => { await save("days", {...rec("days", b.dataset.id), status:"worn"}); render(); toast("Logged"); },
   fpadd: () => pick(formPieces, r => { formPieces = r; dirty = true; rForm(); }), fpx: b => { formPieces = formPieces.filter(x => x !== b.dataset.id); dirty = true; rForm(); },
   planday: b => dayForm({date:b.dataset.v, status:"planned", city:V.city}),
   press: b => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); dirty = true; },
