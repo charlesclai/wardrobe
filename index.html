@@ -272,6 +272,21 @@ const COLOR_GROUPS = {
   cool: new Set(["Navy","Blue","Light blue","Denim","Purple"]),
   warm: new Set(["Red","Orange","Yellow","Pink","Gold"])
 };
+const COLOR_FAMILIES = {
+  monochrome: new Set(["Black","Charcoal","Grey","White","Silver"]),
+  tan: new Set(["Cream","Beige","Tan","Brown","Gold"]),
+  blue: new Set(["Navy","Blue","Light blue","Denim"]),
+  green: new Set(["Green","Olive"]),
+  red: new Set(["Red","Burgundy","Pink"]),
+  accent: new Set(["Purple","Orange","Yellow"])
+};
+const MATERIAL_GROUPS = {
+  breathable: /\b(linen|cotton|poplin|chambray|seersucker|madras|lawn|voile|pique)\b/i,
+  textured_warm: /\b(wool|flannel|cashmere|merino|knit|cable|boucle|tweed|corduroy|moleskin|sherpa|fleece)\b/i,
+  leather_suede: /\b(suede|leather|nubuck|calfskin|cordovan)\b/i,
+  technical: /\b(ripstop|nylon|polyester|mesh|jersey|spandex|elastane|tech|performance|microfiber|gore-tex|waxed)\b/i,
+  structured: /\b(twill|gabardine|canvas|denim|oxford|worsted|hopsack)\b/i
+};
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -279,6 +294,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8
 const pad = n => String(n).padStart(2,"0");
 const iso = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
 const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const dayDiff = (a, b) => Math.abs((parse(a) - parse(b)) / 86400000);
 const shift = n => { const d = new Date(); d.setDate(d.getDate()+n); return iso(d); };
 const nice = s => parse(s).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"});
 const num = s => { const t = String(s ?? "").replace(/[$,\s]/g,""); if (!t) return null; const n = Number(t); return isFinite(n) && n >= 0 ? n : NaN; };
@@ -611,14 +627,63 @@ function colorGroup(c) {
   for (const [g, set] of Object.entries(COLOR_GROUPS)) if (set.has(c)) return g;
   return "neutral";
 }
+function colorFamily(c) {
+  if (!c || c === "Multi / pattern") return c || "monochrome";
+  for (const [f, set] of Object.entries(COLOR_FAMILIES)) if (set.has(c)) return f;
+  return "monochrome";
+}
 function colorHarmonyScore(piecesList) {
-  const groups = piecesList.filter(p => !isWatch(p)).map(p => colorGroup(p.color));
+  const nonWatch = piecesList.filter(p => !isWatch(p));
+  const groups = nonWatch.map(p => colorGroup(p.color));
+  const families = nonWatch.map(p => colorFamily(p.color));
   let score = 0;
   const multiCount = groups.filter(g => g === "Multi / pattern").length;
-  score -= multiCount * 3;
+  score -= multiCount * 4;
   const nonNeutral = [...new Set(groups.filter(g => g !== "neutral" && g !== "Multi / pattern"))];
   if (nonNeutral.length <= 1) score += 4;
   if (nonNeutral.length === 2 && ((nonNeutral.includes("cool") && nonNeutral.includes("earth")) || (nonNeutral.includes("warm") && nonNeutral.includes("neutral")))) score += 2;
+  const nonMonoFamilies = [...new Set(families.filter(f => f !== "monochrome" && f !== "Multi / pattern"))];
+  if (nonMonoFamilies.length === 0) score += 3; // monochromatic / neutral scheme
+  else if (nonMonoFamilies.length === 1) score += 5; // tonal scheme
+  else if (nonMonoFamilies.length === 2) {
+    const pair = new Set(nonMonoFamilies);
+    if ((pair.has("blue") && pair.has("tan")) || (pair.has("green") && pair.has("tan")) || (pair.has("blue") && pair.has("red"))) score += 3;
+    else score -= 1;
+  } else {
+    score -= (nonMonoFamilies.length - 2) * 3;
+  }
+  return score;
+}
+function materialProfile(p) {
+  const txt = [p.fabric, p.name, p.notes].filter(Boolean).join(" ");
+  const tags = [];
+  for (const [k, rx] of Object.entries(MATERIAL_GROUPS)) if (rx.test(txt)) tags.push(k);
+  return tags;
+}
+function materialHarmonyScore(piecesList, band, isActivity) {
+  const nonWatch = piecesList.filter(p => !isWatch(p));
+  const allTags = nonWatch.flatMap(materialProfile);
+  let score = 0;
+  const hasBreathable = allTags.includes("breathable");
+  const hasWarm = allTags.includes("textured_warm");
+  const hasLeather = allTags.includes("leather_suede");
+  const hasTech = allTags.includes("technical");
+  const hasStructured = allTags.includes("structured");
+
+  if (band === "hot") {
+    if (hasBreathable) score += 4;
+    if (hasWarm) score -= 6;
+    if (hasLeather) score -= 4;
+  } else if (band === "cold" || band === "cool") {
+    if (hasWarm || hasStructured) score += 4;
+    if (hasBreathable && band === "cold") score -= 3;
+  }
+  if (isActivity) {
+    if (hasTech) score += 4;
+  } else {
+    if (hasStructured && (hasBreathable || hasLeather || hasWarm)) score += 3;
+    if (hasTech && hasLeather) score -= 3;
+  }
   return score;
 }
 function tempBand(tempF) {
@@ -627,7 +692,7 @@ function tempBand(tempF) {
   if (tempF >= 50) return "cool";
   return "cold";
 }
-function scorePieceForWeather(p, band, requiredFormality) {
+function scorePieceForWeather(p, band, requiredFormality, isActivity) {
   let s = 0;
   const f = inferFormality(p), w = inferWarmth(p);
   if (requiredFormality && f === requiredFormality) s += 5;
@@ -638,14 +703,30 @@ function scorePieceForWeather(p, band, requiredFormality) {
   else if (band === "mild") s += w === "mid" ? 4 : 1;
   else if (band === "cool") s += w === "mid" ? 3 : w === "heavy" ? 3 : -2;
   else s += w === "heavy" ? 4 : w === "mid" ? 2 : -4;
+  const mats = materialProfile(p);
+  if (band === "hot" && mats.includes("breathable")) s += 3;
+  if ((band === "cool" || band === "cold") && (mats.includes("textured_warm") || mats.includes("structured"))) s += 3;
+  if (isActivity && mats.includes("technical")) s += 2;
   return s;
 }
-function ensureWatch(ids, allowWatch = true) {
+function ensureWatch(ids, allowWatch = true, avoidIds = new Set()) {
   if (!allowWatch) return ids.filter(id => { const p = piece(id); return !p || !isWatch(p); });
   const watches = recommendable().filter(isWatch);
   if (!watches.length) return ids;
   if (ids.some(id => { const p = piece(id); return p && isWatch(p); })) return ids;
-  return [...ids, randomPick(watches).id];
+  const fresh = watches.filter(w => !avoidIds.has(w.id));
+  return [...ids, randomPick(fresh.length ? fresh : watches).id];
+}
+function recentPieceIds(targetDate, daysWindow = 5, ignoreDayId = "") {
+  const used = new Set();
+  const ref = targetDate || iso();
+  for (const d of S.days) {
+    if (!d || d.id === ignoreDayId || !d.date) continue;
+    if (dayDiff(d.date, ref) <= daysWindow) {
+      for (const id of (d.pieces || [])) used.add(id);
+    }
+  }
+  return used;
 }
 
 let tt; const toast = m => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 3400); };
@@ -989,43 +1070,53 @@ $("pform").addEventListener("submit", e => { e.preventDefault(); const p = pk; $
 $("pform").addEventListener("input", e => { if (e.target.id === "pk-q") rPick(); });
 
 /* ================= coherent weather-aware outfit builder ================= */
-function pickBestCandidate(candidates, chosenSoFar, band, requiredFormality) {
+function pickBestCandidate(candidates, chosenSoFar, band, requiredFormality, isActivity, opts = {}) {
   if (!candidates.length) return null;
+  const recentIds = opts.recentIds || new Set();
+  const avoidIds = opts.avoidIds || new Set();
+  const jitterScale = opts.randomize ? 9.5 : 2.5;
   const ranked = candidates.map(p => {
     const test = [...chosenSoFar, p];
-    const score = scorePieceForWeather(p, band, requiredFormality) + colorHarmonyScore(test) * 2 + (Math.random() * 2.2);
+    let score = scorePieceForWeather(p, band, requiredFormality, isActivity)
+      + colorHarmonyScore(test) * 2
+      + materialHarmonyScore(test, band, isActivity) * 1.5;
+    if (recentIds.has(p.id)) score -= p.cat === "Tops" ? 12 : 4;
+    if (avoidIds.has(p.id)) score -= p.cat === "Tops" ? 14 : 7;
+    score += Math.random() * jitterScale;
     return {p, score};
   }).sort((a,b) => b.score - a.score);
   return ranked[0].p;
 }
-function buildCoherentLook(tempF, activity = "") {
+function buildCoherentLook(tempF, activity = "", opts = {}) {
   const isActivity = Boolean(activity);
   const band = tempBand(tempF);
   const pool = isActivity
     ? recommendable().filter(p => actsOf(p).includes(activity))
     : recommendable().filter(p => isEverydayEligible(p));
   if (!pool.length) return [];
+  const recentIds = recentPieceIds(opts.date || iso(), 5, opts.ignoreDayId || "");
+  const avoidIds = new Set(opts.avoidIds || []);
   const requiredFormality = isActivity ? (activity === "going_out" ? "smart-casual" : "athletic") : (band === "hot" ? "casual" : "smart-casual");
   const chosen = [];
   const addSlot = (cat, optional = false, extraFilter = null) => {
     const cands = pool.filter(p => p.cat === cat && !isWatch(p) && !chosen.some(x => x.id === p.id) && (!extraFilter || extraFilter(p)));
     if (!cands.length) return;
     if (optional && band === "hot" && cat === "Outerwear") return;
-    const best = pickBestCandidate(cands, chosen, band, requiredFormality);
+    const best = pickBestCandidate(cands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
     if (best) chosen.push(best);
   };
   if (isActivity) {
     const topCands = pool.filter(p => !isWatch(p) && (p.cat === "Tops" || (p.cat === "Outerwear" && activity === "going_out")));
-    const bestTop = pickBestCandidate(topCands, chosen, band, requiredFormality);
+    const bestTop = pickBestCandidate(topCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
     if (bestTop) chosen.push(bestTop);
 
     const shortsCands = pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && isShorts(p));
     const bottomCands = shortsCands.length ? shortsCands : pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && p.cat === "Bottoms");
-    const bestBottom = pickBestCandidate(bottomCands, chosen, band, requiredFormality);
+    const bestBottom = pickBestCandidate(bottomCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
     if (bestBottom) chosen.push(bestBottom);
 
     addSlot("Shoes");
-    return ensureWatch(chosen.map(p => p.id), activity === "going_out");
+    return ensureWatch(chosen.map(p => p.id), activity === "going_out", avoidIds);
   }
   addSlot("Tops");
   const allowOuterwear = band !== "hot";
@@ -1034,7 +1125,7 @@ function buildCoherentLook(tempF, activity = "") {
   if (!chosen.some(p => p.cat === "Bottoms")) addSlot("Bottoms");
   addSlot("Shoes");
   if (allowOuterwear && !chosen.some(p => isShorts(p))) addSlot("Outerwear", true);
-  return ensureWatch(chosen.map(p => p.id), true);
+  return ensureWatch(chosen.map(p => p.id), true, avoidIds);
 }
 
 const tile = (p, extra = "") => `<div class="tile">${ph(p)}${p.brand ? `<small>${esc(p.brand)}</small>` : ""}<p>${esc(label(p))}</p>${extra}</div>`;
@@ -1238,7 +1329,7 @@ const ACT = {
   suggestday: async () => {
     const date = iso();
     const tempF = (await fetchCityForecastTemp(V.city, date)) ?? V.tempF;
-    const pieces = buildCoherentLook(tempF);
+    const pieces = buildCoherentLook(tempF, "", {date, randomize:true});
     if (!pieces.length) return toast("Add some everyday-eligible pieces first");
     dayForm({date, status:"planned", city:V.city, tempF, pieces, name:`${V.city} · ${tempF}°F`});
   },
@@ -1247,16 +1338,25 @@ const ACT = {
     const existing = b.dataset.id ? rec("days", b.dataset.id) : null;
     const city = (existing && existing.city) || V.city;
     const tempF = (await fetchCityForecastTemp(city, date)) ?? (existing && existing.tempF) ?? V.tempF;
-    const pieces = buildCoherentLook(tempF);
+    const avoidIds = new Set([...(existing && existing.pieces ? existing.pieces : []), ...formPieces]);
+    const pieces = buildCoherentLook(tempF, "", {date, ignoreDayId: existing ? existing.id : "", avoidIds, randomize:true});
     if (!pieces.length) return toast("Add some everyday-eligible pieces first");
-    dayForm({...(existing || {}), date, status:"planned", city, tempF, pieces, name: (existing && existing.name) || `${city} · ${tempF}°F`});
+    if ($("sheet").open && $("fp")) {
+      formPieces = pieces;
+      dirty = true;
+      if ($("d-temp")) $("d-temp").value = String(tempF);
+      rForm();
+      toast("Randomized outfit");
+    } else {
+      dayForm({...(existing || {}), date, status:"planned", city, tempF, pieces, name: (existing && existing.name) || `${city} · ${tempF}°F`});
+    }
   },
   calday: b => { const k = b.dataset.v, ds = S.days.filter(d => d.date === k); dayForm(ds.find(d => d.status === "worn") || ds[0] || {date:k, status:k < iso() ? "worn" : "planned", city:V.city}); },
   markworn: async b => { await save("days", {...rec("days", b.dataset.id), status:"worn"}); render(); toast("Logged"); },
   fpadd: () => pick(formPieces, r => { formPieces = r; dirty = true; rForm(); }), fpx: b => { formPieces = formPieces.filter(x => x !== b.dataset.id); dirty = true; rForm(); },
   planday: b => dayForm({date:b.dataset.v, status:"planned", city:V.city}),
   press: b => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); dirty = true; },
-  actshuffle: b => { const a = b.dataset.v; const l = buildCoherentLook(V.tempF, a); if (!l.length) return toast(`Tag some pieces for ${ACTIVITY_LABELS[a]} first`); V.actLook[a] = l; rActivities(); },
+  actshuffle: b => { const a = b.dataset.v; const l = buildCoherentLook(V.tempF, a, {date:iso(), avoidIds:new Set(V.actLook[a] || []), randomize:true}); if (!l.length) return toast(`Tag some pieces for ${ACTIVITY_LABELS[a]} first`); V.actLook[a] = l; rActivities(); },
   actpick: b => { const a = b.dataset.v; pick(V.actLook[a] || [], r => { V.actLook[a] = r.filter(id => { const p = piece(id); return !p || a === "going_out" || !isWatch(p); }); rActivities(); }, p => actsOf(p).includes(a) && (a === "going_out" || !isWatch(p))); },
   actx: b => { const a = b.dataset.v; V.actLook[a] = (V.actLook[a] || []).filter(x => x !== b.dataset.id); rActivities(); },
   actlog: b => { const a = b.dataset.v; dayForm({pieces:(V.actLook[a] || []).filter(id => { const p = piece(id); return !p || a === "going_out" || !isWatch(p); }), status:"worn", date:iso(), city:V.city, tempF:V.tempF, name:`${ACTIVITY_LABELS[a]} (${V.tempF}°F)`}); },
