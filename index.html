@@ -70,6 +70,7 @@ textarea{resize:vertical;min-height:76px;line-height:1.45}
 .thumbs{display:flex;gap:9px;overflow:hidden}
 .ph{display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;background:var(--panel-2);border:1px solid var(--rule-soft);color:var(--ink-3);font-size:12px;text-align:center}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
+#p-prev img{cursor:zoom-in}
 .thumbs .ph{width:72px;height:72px;border-radius:12px}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 20px;background:var(--panel);border-radius:14px;padding:4px 14px;margin-top:12px}
 .item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule-soft);padding:10px 0}
@@ -78,13 +79,12 @@ textarea{resize:vertical;min-height:76px;line-height:1.45}
 .item b{display:block;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
 .item .r{text-align:right;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .bulk-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border-radius:14px;padding:8px;margin-top:12px}
-.bulk-table{width:100%;border-collapse:collapse;min-width:600px}
+.bulk-table{width:100%;border-collapse:collapse;min-width:540px}
 .bulk-table th,.bulk-table td{padding:8px;border-bottom:1px solid var(--rule-soft);text-align:left;vertical-align:middle}
 .bulk-table th{font-size:12.5px;color:var(--ink-3);font-weight:600}
-.bulk-table input[type=text],.bulk-table input[type=url]{min-height:38px;font-size:14px;padding:6px 10px}
+.bulk-table input[type=text]{min-height:38px;font-size:14px;padding:6px 10px}
 .bulk-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--fill)}
 .bulk-table .ph{width:40px;height:50px;border-radius:6px}
-.st{font-size:12px;color:var(--ink-3);white-space:nowrap}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 details.fold{background:var(--panel);border-radius:14px;margin-top:14px;padding:0 16px}
 details.fold summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;cursor:pointer;font-weight:600;list-style:none}
@@ -144,6 +144,14 @@ dialog::backdrop{background:rgba(30,20,16,.55)}
 .pick button[aria-pressed=true]{font-weight:650;color:var(--accent)}
 .ask{position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));max-width:calc(100% - 32px);border-radius:16px;padding:20px}
 .ask .row{margin-top:18px;justify-content:flex-end}
+.lightbox{position:fixed;inset:0;margin:auto;width:min(92vw,760px);max-width:calc(100% - 24px);max-height:calc(100dvh - 32px);background:transparent;border:0;padding:0;overflow:visible}
+.lightbox::backdrop{background:rgba(15,10,8,.85)}
+.lightbox[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.lb-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-height:calc(100dvh - 48px)}
+.lb-img{max-width:100%;max-height:calc(100dvh - 110px);width:auto;height:auto;object-fit:contain;border-radius:14px;background:var(--panel-2);box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.lb-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 4px}
+.lb-cap{color:#FBF4EE;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.lb-close{flex:0 0 auto;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(36,26,22,.85);color:#FBF4EE;font-size:13.5px;font-weight:600}
 .set{padding:22px 0;border-bottom:1px solid var(--rule)}
 .set p{margin:8px 0 12px;color:var(--ink-2);max-width:64ch}
 nav.main{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--rule);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
@@ -170,13 +178,13 @@ nav.main svg{width:22px;height:22px}
   .cal button b{min-width:16px;font-size:11px;line-height:16px}
   .tile{width:82px}
   .tile .ph{width:82px;height:98px}
-  .bulk-table{min-width:560px}
+  .bulk-table{min-width:500px}
   .bulk-table th,.bulk-table td{padding:6px}
   .sheet{inset:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
   .sh{padding:max(12px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px))}
   .sh h2{font-size:16px}
   .sb{padding:12px max(10px,env(safe-area-inset-right,0px)) 12px max(10px,env(safe-area-inset-left,0px))}
-  .sf{padding:10px max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+  .sf{padding:10px max(10px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
   nav.main button{font-size:11px;padding:0 2px}
 }
 @media (max-width:360px){
@@ -234,6 +242,12 @@ nav.main svg{width:22px;height:22px}
 <dialog class="sheet" id="sheet" aria-labelledby="sh-t"><form id="sform" novalidate></form></dialog>
 <dialog class="sheet" id="picker" aria-labelledby="pk-t"><form id="pform" novalidate></form></dialog>
 <dialog class="ask" id="ask"><p id="ask-t"></p><div class="row"><button class="btn" type="button" id="ask-n">Cancel</button><button class="btn main" type="button" id="ask-y">OK</button></div></dialog>
+<dialog class="lightbox" id="lightbox" aria-label="Image preview">
+  <div class="lb-box">
+    <div class="lb-bar"><span class="lb-cap" id="lb-cap"></span><button class="lb-close" type="button" id="lb-close">Close</button></div>
+    <img class="lb-img" id="lb-img" alt="">
+  </div>
+</dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -257,31 +271,6 @@ const COLOR_GROUPS = {
   earth: new Set(["Tan","Brown","Olive","Green","Burgundy"]),
   cool: new Set(["Navy","Blue","Light blue","Denim","Purple"]),
   warm: new Set(["Red","Orange","Yellow","Pink","Gold"])
-};
-const BRAND_DOMAINS = {
-  "allsaints": "allsaints.com",
-  "sunspel": "sunspel.com",
-  "bonobos": "bonobos.com",
-  "lululemon": "shop.lululemon.com",
-  "vuori": "vuoriclothing.com",
-  "patagonia": "patagonia.com",
-  "canada goose": "canadagoose.com",
-  "barbour": "barbour.com",
-  "uniqlo": "uniqlo.com",
-  "quince": "quince.com",
-  "muji": "muji.us",
-  "nike": "nike.com",
-  "mizuno": "mizunousa.com",
-  "ping": "ping.com",
-  "titleist": "titleist.com",
-  "footjoy": "footjoy.com",
-  "red wing": "redwingshoes.com",
-  "allen edmonds": "allenedmonds.com",
-  "birkenstock": "birkenstock.com",
-  "maison margiela": "maisonmargiela.com",
-  "cartier": "cartier.com",
-  "rolex": "rolex.com",
-  "jaeger-lecoultre": "jaeger-lecoultre.com"
 };
 
 const $ = id => document.getElementById(id);
@@ -533,6 +522,9 @@ const isExcluded = p => p.excludeFromOutfits === true;
 const isJersey = p => /\bjersey$/i.test((p.name || "").trim());
 const isWatch = p => p.cat === "Watches" || /\b(watch|santos|reverso|gmt-master|submariner|datejust|speedmaster|seamaster|royal oak|shunbun)\b/i.test([p.name,p.brand,p.notes].join(" "));
 const isShorts = p => p.cat === "Bottoms" && /\b(short|shorts)\b/i.test([p.name,p.notes].join(" "));
+const actsOf = p => Array.isArray(p.activities) ? p.activities.filter(a => ACTIVITIES.includes(a)) : [];
+const defaultEverydayEligible = acts => !(acts.includes("activewear") || acts.includes("golf") || acts.includes("running"));
+const isEverydayEligible = p => typeof p.everydayEligible === "boolean" ? p.everydayEligible : defaultEverydayEligible(actsOf(p));
 const recommendable = () => owned().filter(p => !isExcluded(p) && !isJersey(p));
 const live = ids => ids.map(piece).filter(Boolean);
 const hexOf = n => (COLORS.find(c => c[0] === n) || [])[1];
@@ -541,15 +533,59 @@ const label = p => p.name || "Untitled " + p.cat.toLowerCase();
 const tileLabel = p => p.brand ? `${p.brand} ${label(p)}` : label(p);
 const hasPhoto = p => thumbs.has(p.id) || Boolean(safeUrl(p.photoUrl));
 const ph = p => {
-  if (thumbs.has(p.id)) return `<span class="ph"><img src="${thumbs.get(p.id)}" alt="" loading="lazy"></span>`;
+  const cap = esc(tileLabel(p));
+  if (thumbs.has(p.id)) return `<span class="ph"><img src="${thumbs.get(p.id)}" alt="${cap}" loading="lazy"></span>`;
   const u = safeUrl(p.photoUrl);
-  if (u) return `<span class="ph"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+  if (u) return `<span class="ph"><img src="${esc(u)}" alt="${cap}" loading="lazy" referrerpolicy="no-referrer"></span>`;
   return `<span class="ph"${p.color ? ` style="${sw(p.color)}"` : ""}>${p.color ? "" : "No photo"}</span>`;
 };
+let lbUrl = null;
+async function openLightbox(src, caption = "", pieceId = "") {
+  const dlg = $("lightbox"), img = $("lb-img"), cap = $("lb-cap");
+  if (!dlg || !img || !cap) return;
+  let showSrc = src;
+  if (lbUrl) { try { URL.revokeObjectURL(lbUrl); } catch {} lbUrl = null; }
+  if (pieceId && thumbs.has(pieceId)) {
+    try {
+      const full = await one("photos", pieceId);
+      if (full && full.data) {
+        lbUrl = URL.createObjectURL(new Blob([full.data], {type:"image/jpeg"}));
+        showSrc = lbUrl;
+      }
+    } catch {}
+  }
+  if (!showSrc) return;
+  img.src = showSrc;
+  img.alt = caption || "Clothing item";
+  cap.textContent = caption || "";
+  if (!dlg.open) dlg.showModal();
+}
+function closeLightbox() {
+  const dlg = $("lightbox"), img = $("lb-img");
+  if (dlg && dlg.open) dlg.close();
+  if (img) img.removeAttribute("src");
+  if (lbUrl) { try { URL.revokeObjectURL(lbUrl); } catch {} lbUrl = null; }
+}
+$("lb-close").addEventListener("click", closeLightbox);
+$("lightbox").addEventListener("click", e => {
+  if (e.target === $("lightbox") || e.target.classList.contains("lb-box")) closeLightbox();
+});
+$("lightbox").addEventListener("cancel", () => {
+  if (lbUrl) { try { URL.revokeObjectURL(lbUrl); } catch {} lbUrl = null; }
+});
+document.addEventListener("click", e => {
+  const img = e.target.closest("#p-prev img");
+  if (!img) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const id = img.dataset.pieceId || "";
+  const p = id ? piece(id) : null;
+  const caption = p ? tileLabel(p) : (img.alt || "");
+  openLightbox(img.currentSrc || img.src, caption, id);
+}, true);
 let wearMap = new Map();
 const countWears = () => { wearMap = new Map(); S.days.filter(d => d.status === "worn").forEach(d => d.pieces.forEach(id => { const w = wearMap.get(id) || {n:0,last:""}; w.n++; if (d.date > w.last) w.last = d.date; wearMap.set(id, w); })); };
 const wears = id => wearMap.get(id) || {n:0,last:""};
-const actsOf = p => Array.isArray(p.activities) ? p.activities.filter(a => ACTIVITIES.includes(a)) : [];
 const randomPick = arr => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
 
 function inferFormality(p) {
@@ -569,6 +605,7 @@ function inferWarmth(p) {
   if (/\b(linen|tee|t-shirt|tank|shorts|sandal|mesh|lightweight)\b/.test(txt)) return "light";
   return "mid";
 }
+
 function colorGroup(c) {
   if (!c || c === "Multi / pattern") return c || "neutral";
   for (const [g, set] of Object.entries(COLOR_GROUPS)) if (set.has(c)) return g;
@@ -696,112 +733,12 @@ async function fetchWeather(lat = 30.2672, lon = -97.7431, source = "Austin, TX"
   } catch {}
 }
 
-/* ================= Google search & page metadata helpers ================= */
-function getGoogleSearchConfig() {
-  return {
-    key: (lsGet("wi_google_key") || "").trim(),
-    cx: (lsGet("wi_google_cx") || "").trim()
-  };
-}
-function buildGoogleQuery(brand, name) {
-  const b = (brand || "").trim().toLowerCase();
-  const domain = BRAND_DOMAINS[b];
-  return domain ? `site:${domain} ${name || ""}`.trim() : [brand, name].filter(Boolean).join(" ").trim();
-}
-function fallbackSearchUrl(brand, name) {
-  const q = buildGoogleQuery(brand, name);
-  if (!q) return "";
-  return "https://www.google.com/search?q=" + encodeURIComponent(q);
-}
-async function fetchPageText(url) {
-  const targets = [
-    { url: "https://r.jina.ai/" + url, mode: "jina" },
-    { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(url), mode: "html" },
-    { url, mode: "html" }
-  ];
-  for (const t of targets) {
-    try {
-      const resp = await fetch(t.url, { signal: AbortSignal.timeout(7000) });
-      if (!resp.ok) continue;
-      const text = await resp.text();
-      if (text && text.length > 60 && !/captcha|access denied|attention required|robot check/i.test(text.slice(0, 600))) {
-        return { text, mode: t.mode };
-      }
-    } catch {}
-  }
-  return { text: "", mode: "none" };
-}
-async function findProductUrl(brand, name) {
-  const q = buildGoogleQuery(brand, name);
-  if (!q) return "";
-  const { key, cx } = getGoogleSearchConfig();
-  if (!key || !cx) return "";
-  try {
-    const u = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(key)}&cx=${encodeURIComponent(cx)}&q=${encodeURIComponent(q)}&num=1`;
-    const resp = await fetch(u, { signal: AbortSignal.timeout(7000) });
-    if (!resp.ok) return "";
-    const json = await resp.json();
-    const link = safeUrl(json?.items?.[0]?.link || "");
-    if (link && !link.includes("google.com/search")) return link;
-  } catch {}
-  return "";
-}
-function parseProductHints(raw, baseUrl) {
-  const out = {name:"", brand:"", photoUrl:"", retail:null};
-  if (!raw) return out;
-  const doc = new DOMParser().parseFromString(raw, "text/html");
-  const meta = sel => (doc.querySelector(sel)?.getAttribute("content") || "").trim();
-  out.name = meta('meta[property="og:title"]') || meta('meta[name="twitter:title"]') || (doc.querySelector("title")?.textContent || "").trim();
-  out.photoUrl = meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]') || "";
-  for (const s of [...doc.querySelectorAll('script[type="application/ld+json"]')]) {
-    try {
-      const data = JSON.parse(s.textContent || "{}");
-      const nodes = Array.isArray(data) ? data : [data, ...(Array.isArray(data["@graph"]) ? data["@graph"] : [])];
-      const prod = nodes.find(n => n && (n["@type"] === "Product" || (Array.isArray(n["@type"]) && n["@type"].includes("Product"))));
-      if (prod) {
-        if (!out.name && typeof prod.name === "string") out.name = prod.name.trim();
-        if (!out.brand) out.brand = typeof prod.brand === "string" ? prod.brand.trim() : (prod.brand?.name || "").trim();
-        const img = Array.isArray(prod.image) ? prod.image[0] : prod.image;
-        if (!out.photoUrl && typeof img === "string") out.photoUrl = img.trim();
-        const offers = Array.isArray(prod.offers) ? prod.offers[0] : prod.offers;
-        const price = Number(offers?.price);
-        if (out.retail == null && isFinite(price) && price > 0) out.retail = price;
-        break;
-      }
-    } catch {}
-  }
-  if (out.photoUrl) {
-    try { out.photoUrl = safeUrl(new URL(out.photoUrl, baseUrl).href); } catch { out.photoUrl = ""; }
-  }
-  return out;
-}
-function parseHintsFromPayload(payload, baseUrl) {
-  const out = { name: "", brand: "", photoUrl: "", retail: null };
-  const raw = payload?.text || "";
-  if (!raw) return out;
-  if (payload.mode === "jina") {
-    const titleMatch = raw.match(/^Title:\s*(.+)$/m);
-    if (titleMatch) out.name = titleMatch[1].trim();
-    const imgMatch = raw.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);
-    if (imgMatch) out.photoUrl = imgMatch[1].trim();
-    const priceMatch = raw.match(/\$\s?([0-9]{2,4}(?:\.[0-9]{2})?)/);
-    if (priceMatch) out.retail = Number(priceMatch[1]);
-  }
-  const parsed = parseProductHints(raw, baseUrl);
-  return {
-    name: parsed.name || out.name,
-    brand: parsed.brand || out.brand,
-    photoUrl: parsed.photoUrl || out.photoUrl,
-    retail: parsed.retail ?? out.retail
-  };
-}
-
 /* ================= closet ================= */
 const FIX = {
   photo:["No photo", p => !hasPhoto(p)],
   name:["No name", p => !p.name],
   brand:["No brand", p => !p.brand],
-  excluded:["Excluded", isExcluded]
+  excluded:["Excluded all", isExcluded]
 };
 function syncSelect(id, options, current) {
   const el = $(id);
@@ -844,7 +781,7 @@ const rowHtml = (p, right) => {
   const meta = isWatch(p)
     ? [p.color,...actsOf(p).map(a => ACTIVITY_LABELS[a])].filter(Boolean).join(" · ")
     : [p.color,inferWarmth(p),...actsOf(p).map(a => ACTIVITY_LABELS[a])].filter(Boolean).join(" · ");
-  return `<button class="item" type="button" data-a="edit" data-id="${esc(p.id)}">${ph(p)}<span><small>${esc(p.brand || p.cat)}${isExcluded(p) ? " · Excluded" : ""}</small><b>${esc(label(p))}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</span><span class="r">${right ?? ""}</span></button>`;
+  return `<button class="item" type="button" data-a="edit" data-id="${esc(p.id)}">${ph(p)}<span><small>${esc(p.brand || p.cat)}${isExcluded(p) ? " · Excluded all" : ""}</small><b>${esc(label(p))}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</span><span class="r">${right ?? ""}</span></button>`;
 };
 const items = (ps, right) => `<div class="items">${ps.map(p => rowHtml(p, right && right(p))).join("")}</div>`;
 const byName = (a,b) => (a.brand||"~").localeCompare(b.brand||"~") || label(a).localeCompare(label(b));
@@ -872,21 +809,17 @@ function rClosetBody() {
 /* ================= bulk editor sheet ================= */
 function openBulkEdit() {
   const list = S.pieces.slice().sort(byName);
-  const cfg = getGoogleSearchConfig();
   const rows = list.map(p => `<tr data-id="${esc(p.id)}">
     <td>${ph(p)}</td>
     <td><input type="text" class="b-brand" value="${esc(p.brand)}" placeholder="Brand"></td>
     <td><input type="text" class="b-name" value="${esc(p.name)}" placeholder="Description / item name"></td>
-    <td><input type="url" class="b-photo" value="${esc(safeUrl(p.photoUrl))}" placeholder="Image URL"></td>
-    <td><input type="url" class="b-url" value="${esc(safeUrl(p.productUrl))}" placeholder="Item URL"></td>
-    <td style="text-align:center"><input type="checkbox" class="b-excl" aria-label="Exclude ${esc(label(p))} from outfits"${isExcluded(p) ? " checked" : ""}></td>
-    <td class="st">Ready</td>
+    <td style="text-align:center"><input type="checkbox" class="b-everyday" aria-label="Eligible for everyday outfits: ${esc(label(p))}"${isEverydayEligible(p) ? " checked" : ""}></td>
+    <td style="text-align:center"><input type="checkbox" class="b-excl" aria-label="Exclude ${esc(label(p))} from ALL outfit recommendations"${isExcluded(p) ? " checked" : ""}></td>
   </tr>`).join("");
   sheet(`Bulk edit (${list.length})`,
-    `<p class="hint" style="margin-bottom:6px">Update brands, descriptions, URLs, and outfit exclusions. <b>Fill missing details &amp; URLs</b> uses Google Custom Search if configured, otherwise sets a Google search link and attempts OpenGraph/JSON-LD metadata scraping.</p>
-    <p class="hint" id="b-status" aria-live="polite" style="margin-bottom:10px">${cfg.key && cfg.cx ? "Google Custom Search API configured." : "No Google API key/CX set — will set Google search links."}</p>
-    <div class="bulk-wrap"><table class="bulk-table"><thead><tr><th></th><th>Brand</th><th>Description</th><th>Photo URL</th><th>Item URL</th><th>Exclude</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`,
-    `<button class="btn" type="button" id="b-fill">Fill missing details &amp; URLs</button><button class="btn main" type="submit">Save all</button>`,
+    `<p class="hint" style="margin-bottom:10px">Update brands, descriptions, everyday eligibility, and full exclusions. <b>Everyday</b> controls eligibility for everyday outfits; <b>Exclude all</b> omits the piece from every recommendation (including activities).</p>
+    <div class="bulk-wrap"><table class="bulk-table"><thead><tr><th></th><th>Brand</th><th>Description</th><th>Everyday</th><th>Exclude all</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    `<button class="btn main" type="submit">Save all</button>`,
     async () => {
       const trs = [...$("sform").querySelectorAll("tbody tr")];
       const ops = [], updated = [];
@@ -895,12 +828,9 @@ function openBulkEdit() {
         if (!p) continue;
         const brand = tr.querySelector(".b-brand").value.trim();
         const name = tr.querySelector(".b-name").value.trim();
-        const rawPhoto = tr.querySelector(".b-photo").value.trim();
-        const rawUrl = tr.querySelector(".b-url").value.trim();
+        const everydayEligible = tr.querySelector(".b-everyday").checked;
         const excludeFromOutfits = tr.querySelector(".b-excl").checked;
-        if (rawPhoto && !safeUrl(rawPhoto)) return `Invalid photo URL on "${label(p)}".`;
-        if (rawUrl && !safeUrl(rawUrl)) return `Invalid item URL on "${label(p)}".`;
-        const next = {...p, brand, name, photoUrl:safeUrl(rawPhoto), productUrl:safeUrl(rawUrl), excludeFromOutfits};
+        const next = {...p, brand, name, everydayEligible, excludeFromOutfits};
         ops.push(["put","pieces",next]);
         updated.push(next);
       }
@@ -909,76 +839,6 @@ function openBulkEdit() {
       saveLocalFallback();
       toast(`Updated ${plural(updated.length,"piece")}`);
     });
-  $("b-fill").addEventListener("click", async () => {
-    const btn = $("b-fill");
-    const statusEl = $("b-status");
-    btn.disabled = true;
-    const trs = [...$("sform").querySelectorAll("tbody tr")];
-    let urlsFound = 0, fieldsFilled = 0, fallbacks = 0;
-
-    try {
-      for (let i = 0; i < trs.length; i++) {
-        const tr = trs[i];
-        const st = tr.querySelector(".st");
-        const brandEl = tr.querySelector(".b-brand");
-        const nameEl = tr.querySelector(".b-name");
-        const photoEl = tr.querySelector(".b-photo");
-        const urlEl = tr.querySelector(".b-url");
-
-        const brand = brandEl.value.trim();
-        const name = nameEl.value.trim();
-        if (!brand && !name) {
-          st.textContent = "Skip (blank)";
-          continue;
-        }
-
-        statusEl.textContent = `Checking ${i + 1} of ${trs.length}: ${brand || name}…`;
-        let u = safeUrl(urlEl.value.trim());
-
-        if (!u) {
-          st.textContent = "Google search…";
-          const foundUrl = await findProductUrl(brand, name);
-          if (foundUrl) {
-            u = foundUrl;
-            urlEl.value = u;
-            urlsFound++;
-            dirty = true;
-          } else {
-            u = fallbackSearchUrl(brand, name);
-            urlEl.value = u;
-            fallbacks++;
-            dirty = true;
-            st.textContent = "Google link set";
-            continue;
-          }
-        }
-
-        if (u.includes("google.com/search")) {
-          st.textContent = "Google link set";
-          continue;
-        }
-
-        st.textContent = "Fetching…";
-        const payload = await fetchPageText(u);
-        const hints = parseHintsFromPayload(payload, u);
-        let rowFilled = 0;
-        if (!name && hints.name) { nameEl.value = hints.name; rowFilled++; fieldsFilled++; dirty = true; }
-        if (!brand && hints.brand) { brandEl.value = hints.brand; rowFilled++; fieldsFilled++; dirty = true; }
-        if (!photoEl.value.trim() && hints.photoUrl) { photoEl.value = hints.photoUrl; rowFilled++; fieldsFilled++; dirty = true; }
-        st.textContent = rowFilled ? `+${rowFilled} filled` : "Blocked (URL kept)";
-      }
-
-      const summary = `Done: ${urlsFound} direct URLs, ${fallbacks} Google links, ${fieldsFilled} fields filled.`;
-      statusEl.textContent = summary;
-      toast(summary);
-    } catch (err) {
-      console.error("Bulk fill failed:", err);
-      statusEl.textContent = "Stopped due to an error — check console.";
-      toast("Fill stopped with an error");
-    } finally {
-      btn.disabled = false;
-    }
-  });
 }
 
 /* ================= one-by-one walkthrough ================= */
@@ -1059,24 +919,32 @@ const opts = (list, cur) => list.map(o => { const [v,l] = Array.isArray(o) ? o :
 const field = (l, inner) => `<label class="f">${l}${inner}</label>`;
 const text = (id, v, extra = "") => `<input type="text" id="${id}" value="${esc(v ?? "")}" autocomplete="off" ${extra}>`;
 
+function renderDetailPhoto(p) {
+  const cap = esc(tileLabel(p));
+  if (thumbs.has(p.id)) return `<span class="ph"><img src="${thumbs.get(p.id)}" alt="${cap}" data-piece-id="${esc(p.id)}"></span>`;
+  const u = safeUrl(p.photoUrl);
+  if (u) return `<span class="ph"><img src="${esc(u)}" alt="${cap}" referrerpolicy="no-referrer" data-piece-id="${esc(p.id)}"></span>`;
+  return `<span class="ph"${p.color ? ` style="${sw(p.color)}"` : ""}>${p.color ? "" : "No photo"}</span>`;
+}
+
 function pieceForm(p, sheetOpts = {}) {
   const isNew = !p || !piece(p.id);
   const startCat = CATS.includes(p?.cat) ? p.cat : (CATS.includes(V.cat) ? V.cat : "Tops");
-  p = Object.assign({id:uid(), cat:startCat, brand:"", name:"", size:"", color:"", retail:null, fabric:"", notes:"", photoUrl:"", productUrl:"", activities:[], formality:"", warmth:"", excludeFromOutfits:false, status:"owned", added:iso()}, p, {cat:startCat});
+  p = Object.assign({id:uid(), cat:startCat, brand:"", name:"", size:"", color:"", retail:null, fabric:"", notes:"", photoUrl:"", productUrl:"", activities:[], formality:"", warmth:"", excludeFromOutfits:false, everydayEligible:undefined, status:"owned", added:iso()}, p, {cat:startCat});
   const acts = new Set(actsOf(p));
+  const everydayOn = isEverydayEligible(p);
   const w = wears(p.id);
   const hideWarmth = isWatch(p);
   const submitLabel = isNew ? "Add to closet" : (sheetOpts.walk ? "Save & next" : "Save");
   sheet(isNew ? "Add a piece" : esc(label(p)), `
-    <div class="photo"><div id="p-prev">${ph(p)}</div><div><label class="btn small">${thumbs.has(p.id) ? "Change photo" : "Choose photo"}<input type="file" id="p-file" accept="image/*" aria-label="Choose a photo"></label><button class="btn small warn" type="button" id="p-rm" data-a="rmphoto"${thumbs.has(p.id) ? "" : " hidden"}>Remove</button><p class="hint">Tip: Cmd/Ctrl+V pastes a photo.</p>${isNew ? "" : `<p class="hint">${w.n ? `Worn ${plural(w.n,"time")}, last ${esc(nice(w.last))}.` : "Not logged yet."}</p>`}</div></div>
-    ${field("Item URL", `<div class="row"><input type="url" id="p-product-url" value="${esc(safeUrl(p.productUrl))}" placeholder="https://" style="flex:1 1 180px"><button class="btn small" type="button" id="p-fetch">Fetch details</button></div>`)}
-    ${field("Photo URL (fallback)", `<input type="url" id="p-url" value="${esc(safeUrl(p.photoUrl))}" placeholder="https://">`)}
+    <div class="photo"><div id="p-prev">${renderDetailPhoto(p)}</div><div><label class="btn small">${thumbs.has(p.id) ? "Change photo" : "Choose photo"}<input type="file" id="p-file" accept="image/*" aria-label="Choose a photo"></label><button class="btn small warn" type="button" id="p-rm" data-a="rmphoto"${thumbs.has(p.id) ? "" : " hidden"}>Remove</button><p class="hint">Tap the photo to zoom. Tip: Cmd/Ctrl+V pastes a photo.</p>${isNew ? "" : `<p class="hint">${w.n ? `Worn ${plural(w.n,"time")}, last ${esc(nice(w.last))}.` : "Not logged yet."}</p>`}</div></div>
     ${field("What is it?", text("p-name", p.name, 'maxlength="90" placeholder="e.g. Oxford shirt"'))}
     <div class="two">${field("Brand", text("p-brand", p.brand, 'maxlength="60" list="brands"'))}${field("Type", `<select id="p-cat">${opts(CATS,p.cat)}</select>`)}</div>
     <datalist id="brands">${[...new Set(S.pieces.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
-    <div id="p-style-attrs"${hideWarmth ? " hidden" : ""}>${field("Warmth", `<select id="p-warmth">${opts([["","Auto-detect"],...WARMTH.map(x=>[x,x])],inferWarmth(p))}</select>`)}</div>
+    <div id="p-style-attrs"${hideWarmth ? " hidden" : ""}>${field("Warmth", `<select id="p-warmth">${opts(WARMTH.map(x=>[x,x]),inferWarmth(p))}</select>`)}</div>
     <div class="f">Activity tags<div class="checks">${ACTIVITY_TAGS.map(a => `<label class="check"><input type="checkbox" class="p-act" value="${a}"${acts.has(a) ? " checked" : ""}>${ACTIVITY_LABELS[a]}</label>`).join("")}</div></div>
-    <div class="f"><label class="check"><input type="checkbox" id="p-excl"${isExcluded(p) ? " checked" : ""}>Exclude from outfit recommendations</label></div>
+    <div class="f"><label class="check"><input type="checkbox" id="p-everyday"${everydayOn ? " checked" : ""}>Eligible for everyday outfits</label><p class="hint" style="margin-top:4px">Allows this piece in the everyday outfits pool (activity tags stay intact).</p></div>
+    <div class="f"><label class="check"><input type="checkbox" id="p-excl"${isExcluded(p) ? " checked" : ""}>Exclude from ALL outfit recommendations</label><p class="hint" style="margin-top:4px">Blocks this piece from every recommendation, including everyday and activity outfits.</p></div>
     ${field("Size", text("p-size", p.size, 'maxlength="20"'))}
     <div class="chips" id="p-sizes" style="margin:-8px -3px 14px"></div>
     <div class="f">Color<input type="hidden" id="p-color" value="${esc(p.color)}"><div class="chips wraps">${COLORS.map(c => `<button class="chip" type="button" data-a="pcolor" data-v="${esc(c[0])}" aria-pressed="${p.color === c[0]}"><i style="${sw(c[0])}"></i>${esc(c[0])}</button>`).join("")}</div></div>
@@ -1084,16 +952,12 @@ function pieceForm(p, sheetOpts = {}) {
     ${isNew ? "" : `<button class="btn warn" type="button" data-a="delpiece" data-id="${esc(p.id)}">Delete for good</button>`}`,
     `<button class="btn main" type="submit">${submitLabel}</button>`,
     async () => {
-      const photoUrl = safeUrl(val("p-url"));
-      const productUrl = safeUrl(val("p-product-url"));
-      if (val("p-url") && !photoUrl) return "Photo URL needs to start with http(s)://.";
-      if (val("p-product-url") && !productUrl) return "Item URL needs to start with http(s)://.";
-      const willHavePhoto = Boolean((pend && pend.full) || (thumbs.has(p.id) && pend !== "remove") || photoUrl);
+      const willHavePhoto = Boolean((pend && pend.full) || (thumbs.has(p.id) && pend !== "remove") || safeUrl(p.photoUrl));
       if (!val("p-name") && !willHavePhoto) return "Add a name or a photo first.";
       const activities = [...$("sform").querySelectorAll(".p-act:checked")].map(x => x.value);
       const nextCat = val("p-cat");
       const watchPiece = nextCat === "Watches";
-      const o = {...p, name:val("p-name"), brand:val("p-brand"), cat:nextCat, formality:"", warmth:watchPiece ? "" : val("p-warmth"), size:val("p-size"), color:val("p-color"), retail:p.retail ?? null, notes:stripMsrpNote(val("p-notes")), photoUrl, productUrl, activities, excludeFromOutfits:$("p-excl").checked};
+      const o = {...p, name:val("p-name"), brand:val("p-brand"), cat:nextCat, formality:"", warmth:watchPiece ? "" : val("p-warmth"), size:val("p-size"), color:val("p-color"), retail:p.retail ?? null, notes:stripMsrpNote(val("p-notes")), photoUrl:safeUrl(p.photoUrl), productUrl:"", activities, everydayEligible:$("p-everyday").checked, excludeFromOutfits:$("p-excl").checked};
       const ops = [["put","pieces",o]], ph2 = pend;
       if (ph2 && ph2.full) ops.push(["put","photos",{id:o.id,data:ph2.full}],["put","thumbs",{id:o.id,data:ph2.thumb}]);
       if (ph2 === "remove") ops.push(["delete","photos",o.id],["delete","thumbs",o.id]);
@@ -1104,20 +968,6 @@ function pieceForm(p, sheetOpts = {}) {
       toast(isNew ? "Added to your closet" : "Saved");
     }, sheetOpts);
   sizeChips();
-  $("p-fetch").addEventListener("click", async () => {
-    const u = safeUrl(val("p-product-url"));
-    if (!u) { $("serr").textContent = "Enter a valid http(s) item URL first."; return; }
-    $("serr").textContent = "";
-    toast("Fetching details…");
-    const payload = await fetchPageText(u);
-    const hints = parseHintsFromPayload(payload, u);
-    let n = 0;
-    if (!$("p-name").value.trim() && hints.name) { $("p-name").value = hints.name; n++; }
-    if (!$("p-brand").value.trim() && hints.brand) { $("p-brand").value = hints.brand; n++; }
-    if (!$("p-url").value.trim() && hints.photoUrl) { $("p-url").value = hints.photoUrl; n++; }
-    dirty = true;
-    toast(n ? `Filled ${n} fields from URL` : "Blocked or no metadata on that page");
-  });
 }
 const sizeChips = () => { if ($("p-sizes")) $("p-sizes").innerHTML = (SIZES[$("p-cat").value] || []).map(s => `<button class="chip" type="button" data-a="psize" data-v="${s}" aria-pressed="${$("p-size").value === s}">${s}</button>`).join(""); };
 const toggleStyleAttrs = () => { if ($("p-style-attrs") && $("p-cat")) $("p-style-attrs").hidden = $("p-cat").value === "Watches"; };
@@ -1153,10 +1003,7 @@ function buildCoherentLook(tempF, activity = "") {
   const band = tempBand(tempF);
   const pool = isActivity
     ? recommendable().filter(p => actsOf(p).includes(activity))
-    : recommendable().filter(p => {
-        const acts = actsOf(p);
-        return !acts.includes("golf") && !acts.includes("running") && !acts.includes("activewear");
-      });
+    : recommendable().filter(p => isEverydayEligible(p));
   if (!pool.length) return [];
   const requiredFormality = isActivity ? (activity === "going_out" ? "smart-casual" : "athletic") : (band === "hot" ? "casual" : "smart-casual");
   const chosen = [];
@@ -1273,7 +1120,7 @@ function rActivities() {
       <button class="btn main" type="button" data-a="actshuffle" data-v="${act}">Build ${ACTIVITY_LABELS[act]} outfit</button>
       <button class="btn" type="button" data-a="actpick" data-v="${act}">Pick from ${ACTIVITY_LABELS[act]} gear</button>
     </div>
-    <p class="hint" style="margin-top:10px">${plural(pool.length,"piece")} tagged for ${ACTIVITY_LABELS[act]} (excluding excluded items${act === "going_out" ? "" : "; no watches"}).</p>
+    <p class="hint" style="margin-top:10px">${plural(pool.length,"piece")} tagged for ${ACTIVITY_LABELS[act]} (excluding items excluded from ALL outfits${act === "going_out" ? "" : "; no watches"}).</p>
     ${ps.length ? `<div class="card"><div class="strip wraps">${ps.map(p => tile(p, `<button class="x" type="button" data-a="actx" data-v="${act}" data-id="${esc(p.id)}" aria-label="Remove ${esc(tileLabel(p))}">×</button>`)).join("")}</div><div class="row" style="margin-top:16px"><button class="btn main" type="button" data-a="actlog" data-v="${act}">Log as worn today</button></div></div>` : `<p class="empty">No outfit built yet for ${ACTIVITY_LABELS[act]}.</p>`}`;
 }
 
@@ -1335,8 +1182,9 @@ const cleanActs = v => Array.isArray(v) ? [...new Set(v.map(x => x === "going ou
 const CLEAN = {
   pieces: p => {
     const rawCat = p.cat === "Activewear" ? "Tops" : p.cat;
-    const base = {id:p.id, cat:among(rawCat,CATS,"Accessories"), brand:str(p.brand,60), name:str(p.name,90), size:str(p.size,20), color:among(p.color,COLORS.map(c => c[0]),""), retail:null, fabric:str(p.fabric,120), notes:stripMsrpNote(str(p.notes)), photoUrl:safeUrl(str(p.photoUrl,2000)), productUrl:safeUrl(str(p.productUrl,2000)), activities:cleanActs(p.activities), formality:"", warmth:among(p.warmth,WARMTH,""), excludeFromOutfits:p.excludeFromOutfits === true, status:among(p.status,["owned","sell","donate","gone"],"owned"), added:dt(p.added) || iso()};
-    if (p.cat === "Activewear" && !base.activities.includes("activewear")) base.activities.unshift("activewear");
+    const acts = cleanActs(p.activities);
+    if (p.cat === "Activewear" && !acts.includes("activewear")) acts.unshift("activewear");
+    const base = {id:p.id, cat:among(rawCat,CATS,"Accessories"), brand:str(p.brand,60), name:str(p.name,90), size:str(p.size,20), color:among(p.color,COLORS.map(c => c[0]),""), retail:null, fabric:str(p.fabric,120), notes:stripMsrpNote(str(p.notes)), photoUrl:safeUrl(str(p.photoUrl,2000)), productUrl:"", activities:acts, formality:"", warmth:among(p.warmth,WARMTH,""), everydayEligible:typeof p.everydayEligible === "boolean" ? p.everydayEligible : defaultEverydayEligible(acts), excludeFromOutfits:p.excludeFromOutfits === true, status:among(p.status,["owned","sell","donate","gone"],"owned"), added:dt(p.added) || iso()};
     if (base.cat === "Accessories" && isWatch(base)) base.cat = "Watches";
     if (isWatch(base)) { base.formality = ""; base.warmth = ""; }
     return base;
@@ -1391,7 +1239,7 @@ const ACT = {
     const date = iso();
     const tempF = (await fetchCityForecastTemp(V.city, date)) ?? V.tempF;
     const pieces = buildCoherentLook(tempF);
-    if (!pieces.length) return toast("Add some non-excluded pieces first");
+    if (!pieces.length) return toast("Add some everyday-eligible pieces first");
     dayForm({date, status:"planned", city:V.city, tempF, pieces, name:`${V.city} · ${tempF}°F`});
   },
   randday: async b => {
@@ -1400,7 +1248,7 @@ const ACT = {
     const city = (existing && existing.city) || V.city;
     const tempF = (await fetchCityForecastTemp(city, date)) ?? (existing && existing.tempF) ?? V.tempF;
     const pieces = buildCoherentLook(tempF);
-    if (!pieces.length) return toast("Add some non-excluded pieces first");
+    if (!pieces.length) return toast("Add some everyday-eligible pieces first");
     dayForm({...(existing || {}), date, status:"planned", city, tempF, pieces, name: (existing && existing.name) || `${city} · ${tempF}°F`});
   },
   calday: b => { const k = b.dataset.v, ds = S.days.filter(d => d.date === k); dayForm(ds.find(d => d.status === "worn") || ds[0] || {date:k, status:k < iso() ? "worn" : "planned", city:V.city}); },
@@ -1467,6 +1315,10 @@ async function migratePieceRecords() {
     if (next.cat === "Activewear") {
       const acts = [...new Set(["activewear", ...actsOf(next)])];
       next = {...next, cat: "Tops", activities: acts};
+      changed = true;
+    }
+    if (typeof next.everydayEligible !== "boolean") {
+      next = {...next, everydayEligible: defaultEverydayEligible(actsOf(next))};
       changed = true;
     }
     if ((next.cat === "Accessories" && isWatch(next)) || (isWatch(next) && (next.formality || next.warmth))) {
