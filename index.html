@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Wardrobe Index</title>
+<title>👕 Wardrobe</title>
 <meta name="description" content="A personal wardrobe catalog. Everything you add stays on your own device.">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wardrobe">
+<meta name="apple-mobile-web-app-title" content="👕 Wardrobe">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141110" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%235C3D28'/%3E%3Cpath d='M90 66v-8a16 16 0 1 0-16-16M90 66 30 112c-7 5-3 18 6 18h108c9 0 13-13 6-18z' fill='none' stroke='%23FBF4EE' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -189,7 +189,7 @@ nav.main svg{width:22px;height:22px}
 </head>
 <body>
 <div class="wrap">
-  <header class="bar"><h1 id="title">Closet</h1><span class="count" id="sub"></span></header>
+  <header class="bar"><h1 id="title">👕 Wardrobe</h1><span class="count" id="sub"></span></header>
   <div id="warn" class="note" role="alert" hidden></div>
   <main>
     <section id="v-closet">
@@ -592,7 +592,7 @@ const V = {
   weatherSource: "default",
   city: lsGet("wi_city") || "Austin, TX"
 };
-const TITLES = {closet:"Closet", outfits:"Outfits", activities:"Activities", backup:"Backup"};
+const TITLES = {closet:"👕 Wardrobe", outfits:"Outfits", activities:"Activities", backup:"Backup"};
 function go(v, push = true) {
   V.view = TITLES[v] ? v : "closet";
   Object.keys(TITLES).forEach(k => $("v-"+k).hidden = k !== V.view);
