@@ -1284,7 +1284,7 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
 
 const tile = (p, extra = "") => `<div class="tile"><button type="button" class="tile-img-btn" data-a="edit" data-id="${esc(p.id)}" aria-label="View ${esc(tileLabel(p))}">${ph(p)}</button>${p.brand ? `<small>${esc(p.brand)}</small>` : ""}<p>${esc(label(p))}</p>${extra}</div>`;
 const strip = ids => { const ps = live(ids); return ps.length ? `<div class="strip">${ps.map(p => tile(p)).join("")}</div>` : `<p class="hint">These pieces have been deleted.</p>`; };
-const weatherBar = () => `<div class="card row" style="justify-content:space-between"><div><b>${V.tempF}°F</b> <span class="count">(${tempBand(V.tempF)} · ${esc(V.city)} · ${esc(V.weatherSource)})</span></div><label class="row" style="gap:6px"><span class="count">Temp °F</span><input type="number" id="temp-override" value="${V.tempF}" min="0" max="125" style="width:84px;min-height:36px;padding:4px 8px"></label></div>`;
+const weatherBar = () => `<div class="card row" style="justify-content:space-between"><div><b>${V.tempF}°F</b> <span class="count">(${tempBand(V.tempF)} · ${esc(V.city)} · ${esc(V.weatherSource)})</span></div></div>`;
 
 function rOutfits() {
   if (V.otab !== "planned" && V.otab !== "worn") V.otab = "planned";
@@ -1552,7 +1552,6 @@ $("q").addEventListener("input", rClosetBody);
 }));
 document.addEventListener("change", async e => {
   const t = e.target;
-  if (t.id === "temp-override") { const n = Number(t.value); if (isFinite(n)) { V.tempF = n; V.weatherSource = "manual"; lsSet("wi_tempF", String(n)); render(); } return; }
   if (t.id === "p-cat") { sizeChips(); toggleStyleAttrs(); }
   if (t.type !== "file" || !t.files.length) return;
   const files = [...t.files]; t.value = "";
