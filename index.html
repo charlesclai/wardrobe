@@ -100,9 +100,10 @@ details.fold .items{padding:0;margin:0 0 10px}
 .strip.wraps{flex-wrap:wrap}
 .tile{flex:none;width:96px;position:relative;font-size:12px;line-height:1.3;color:var(--ink-2)}
 .tile .ph{width:96px;height:115px;border-radius:8px;margin-bottom:4px}
+.tile-img-btn{display:block;width:100%;padding:0;margin:0;border:0;background:none;text-align:left;cursor:pointer}
 .tile small{display:block;font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.tile .x{position:absolute;top:0;right:0;width:34px;height:34px;border:0;border-radius:0 8px 0 12px;background:var(--fill);color:var(--on-fill);font-size:18px;line-height:1;padding:0}
+.tile .x{position:absolute;top:0;right:0;width:34px;height:34px;border:0;border-radius:0 8px 0 12px;background:var(--fill);color:var(--on-fill);font-size:18px;line-height:1;padding:0;z-index:2}
 .month{font-size:13.5px;font-weight:600;color:var(--accent);padding:22px 0 6px;border-bottom:1px solid var(--rule)}
 .day{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--rule-soft)}
 .day.today{margin-top:10px;padding:16px;background:var(--panel);border:1.5px solid var(--accent);border-radius:16px}
@@ -660,21 +661,23 @@ function sameColorBucket(a, b) {
   if (fa === "tan" && fb === "tan" && ((a === "Brown" && b === "Tan") || (a === "Tan" && b === "Brown"))) return true;
   return false;
 }
-function topBottomContrastScore(top, bottom) {
-  if (!top || !bottom) return 0;
+function pairContrastScore(a, b) {
+  if (!a || !b) return 0;
   let score = 0;
-  if (sameColorBucket(top.color, bottom.color)) {
+  if (sameColorBucket(a.color, b.color)) {
     score -= 40;
-  } else if (top.color && bottom.color && top.color !== bottom.color) {
+  } else if (a.color && b.color && a.color !== b.color) {
     score += 6;
   }
-  const topLight = LIGHT_COLORS.has(top.color), topDark = DARK_COLORS.has(top.color);
-  const botLight = LIGHT_COLORS.has(bottom.color), botDark = DARK_COLORS.has(bottom.color);
-  if ((topLight && botDark) || (topDark && botLight)) score += 6;
-  else if (topLight && botLight) score -= 2;
-  else if (topDark && botDark) score += 1;
+  const aLight = LIGHT_COLORS.has(a.color), aDark = DARK_COLORS.has(a.color);
+  const bLight = LIGHT_COLORS.has(b.color), bDark = DARK_COLORS.has(b.color);
+  if ((aLight && bDark) || (aDark && bLight)) score += 6;
+  else if (aLight && bLight) score -= 2;
+  else if (aDark && bDark) score += 1;
   return score;
 }
+const topBottomContrastScore = pairContrastScore;
+const topOuterwearContrastScore = pairContrastScore;
 function colorHarmonyScore(piecesList) {
   const nonWatch = piecesList.filter(p => !isWatch(p));
   const groups = nonWatch.map(p => colorGroup(p.color));
@@ -697,7 +700,9 @@ function colorHarmonyScore(piecesList) {
   }
   const top = nonWatch.find(p => p.cat === "Tops");
   const bottom = nonWatch.find(p => p.cat === "Bottoms");
+  const outerwear = nonWatch.find(p => p.cat === "Outerwear");
   score += topBottomContrastScore(top, bottom);
+  score += topOuterwearContrastScore(top, outerwear);
   return score;
 }
 
@@ -802,15 +807,14 @@ function materialHarmonyScore(piecesList, band, isActivity) {
 }
 function tempBand(tempF) {
   if (tempF >= 80) return "hot";
-  if (tempF >= 65) return "mild";
+  if (tempF >= 70) return "mild";
   if (tempF >= 50) return "cool";
   return "cold";
 }
 function scorePieceForWeather(p, band, requiredFormality, isActivity) {
   let s = 0;
   const f = inferFormality(p);
-  if (requiredFormality && f === requiredFormality) s += 5;
-  else if (requiredFormality === "athletic" && f !== "athletic") s -= 6;
+  if (requiredFormality === "athletic" && f !== "athletic") s -= 6;
   else if (requiredFormality !== "athletic" && f === "athletic" && p.cat !== "Shoes") s -= 6;
   if (isShorts(p) && band !== "hot" && requiredFormality !== "athletic") s -= 10;
 
@@ -1212,6 +1216,11 @@ function pickBestCandidate(candidates, chosenSoFar, band, requiredFormality, isA
     } else if (p.cat === "Tops") {
       const bottom = chosenSoFar.find(c => c.cat === "Bottoms");
       if (bottom) score += topBottomContrastScore(p, bottom) * 2;
+      const outerwear = chosenSoFar.find(c => c.cat === "Outerwear");
+      if (outerwear) score += topOuterwearContrastScore(p, outerwear) * 2;
+    } else if (p.cat === "Outerwear") {
+      const top = chosenSoFar.find(c => c.cat === "Tops");
+      if (top) score += topOuterwearContrastScore(top, p) * 2;
     }
     if (recentIds.has(p.id)) score -= p.cat === "Tops" ? 12 : 4;
     if (avoidIds.has(p.id)) score -= p.cat === "Tops" ? 14 : 7;
@@ -1235,7 +1244,7 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
     let cands = pool.filter(p => p.cat === cat && !isWatch(p) && !chosen.some(x => x.id === p.id) && (!extraFilter || extraFilter(p)));
     if (!cands.length) return;
     if (optional && band === "hot" && cat === "Outerwear") return;
-    if (cat === "Bottoms") {
+    if (cat === "Bottoms" || cat === "Outerwear") {
       const top = chosen.find(x => x.cat === "Tops");
       if (top) {
         const contrasted = cands.filter(p => !sameColorBucket(top.color, p.color));
@@ -1246,7 +1255,7 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
     if (best) chosen.push(best);
   };
   if (isActivity) {
-    const topCands = pool.filter(p => !isWatch(p) && (p.cat === "Tops" || (p.cat === "Outerwear" && activity === "going_out")));
+    const topCands = pool.filter(p => !isWatch(p) && p.cat === "Tops");
     const bestTop = pickBestCandidate(topCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
     if (bestTop) chosen.push(bestTop);
 
@@ -1260,6 +1269,7 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
     if (bestBottom) chosen.push(bestBottom);
 
     addSlot("Shoes");
+    if (activity === "going_out" && band !== "hot" && !chosen.some(p => isShorts(p))) addSlot("Outerwear", true);
     return ensureWatch(chosen.map(p => p.id), activity === "going_out", avoidIds);
   }
   addSlot("Tops");
@@ -1272,7 +1282,7 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
   return ensureWatch(chosen.map(p => p.id), true, avoidIds);
 }
 
-const tile = (p, extra = "") => `<div class="tile">${ph(p)}${p.brand ? `<small>${esc(p.brand)}</small>` : ""}<p>${esc(label(p))}</p>${extra}</div>`;
+const tile = (p, extra = "") => `<div class="tile"><button type="button" class="tile-img-btn" data-a="edit" data-id="${esc(p.id)}" aria-label="View ${esc(tileLabel(p))}">${ph(p)}</button>${p.brand ? `<small>${esc(p.brand)}</small>` : ""}<p>${esc(label(p))}</p>${extra}</div>`;
 const strip = ids => { const ps = live(ids); return ps.length ? `<div class="strip">${ps.map(p => tile(p)).join("")}</div>` : `<p class="hint">These pieces have been deleted.</p>`; };
 const weatherBar = () => `<div class="card row" style="justify-content:space-between"><div><b>${V.tempF}°F</b> <span class="count">(${tempBand(V.tempF)} · ${esc(V.city)} · ${esc(V.weatherSource)})</span></div><label class="row" style="gap:6px"><span class="count">Temp °F</span><input type="number" id="temp-override" value="${V.tempF}" min="0" max="125" style="width:84px;min-height:36px;padding:4px 8px"></label></div>`;
 
