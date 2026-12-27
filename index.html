@@ -542,7 +542,11 @@ const owned = () => S.pieces.filter(p => p.status === "owned");
 const isExcluded = p => p.excludeFromOutfits === true;
 const isJersey = p => /\bjersey$/i.test((p.name || "").trim());
 const isWatch = p => p.cat === "Watches" || /\b(watch|santos|reverso|gmt-master|submariner|datejust|speedmaster|seamaster|royal oak|shunbun)\b/i.test([p.name,p.brand,p.notes].join(" "));
+const isJogger = p => p.cat === "Bottoms" && /\bjoggers?\b/i.test([p.name,p.notes].join(" "));
 const isShorts = p => p.cat === "Bottoms" && /\b(short|shorts)\b/i.test([p.name,p.notes].join(" "));
+const isButtonDown = p => p.cat === "Tops" && /\b(button[\s-]?down|button[\s-]?up|oxford|dress shirt|ocbd|camp collar|cuban)\b/i.test([p.name,p.fabric,p.notes].join(" "));
+const isZipHoodie = p => /\b(zip[\s-]?up\s*hoodie|zip\s*hoodie|full[\s-]?zip\s*hoodie)\b/i.test([p.name,p.notes].join(" "));
+const isCottonJacket = p => p.cat === "Outerwear" && /\b(cotton|canvas|twill|chinos?|moleskin|field)\b/i.test([p.name,p.fabric,p.notes].join(" "));
 const actsOf = p => Array.isArray(p.activities) ? p.activities.filter(a => ACTIVITIES.includes(a)) : [];
 const weatherFromWarmth = w => w === "heavy" ? ["cold"] : w === "light" ? ["hot","mild"] : [];
 const weatherOf = p => {
@@ -636,9 +640,9 @@ function inferFormality(p) {
   if (isWatch(p)) return "";
   if (FORMALITY.includes(p.formality)) return p.formality;
   const txt = [p.name,p.cat,p.fabric,p.notes,...actsOf(p)].join(" ").toLowerCase();
-  if (/\b(jogger|sweatpant|hoodie|gym|run|running|active|training|shorts|athletic)\b/.test(txt)) return "athletic";
+  if (/\b(jogger|joggers|sweatpant|hoodie|gym|run|running|active|training|shorts|athletic)\b/.test(txt)) return "athletic";
   if (/\b(suit|blazer|oxford|trouser|dress|linen suit|reverso|santos)\b/.test(txt) || p.cat === "Suits") return "tailored";
-  if (/\b(polo|chino|loafers|knit|cardigan|overshirt)\b/.test(txt) || actsOf(p).includes("going_out")) return "smart-casual";
+  if (/\b(polo|chino|loafers|knit|cardigan|overshirt|button[\s-]?down)\b/.test(txt) || actsOf(p).includes("going_out")) return "smart-casual";
   return "casual";
 }
 
@@ -652,9 +656,14 @@ function colorFamily(c) {
   for (const [f, set] of Object.entries(COLOR_FAMILIES)) if (set.has(c)) return f;
   return "monochrome";
 }
+function isDarkGreyNavyClash(aColor, bColor) {
+  const darkGreys = new Set(["Charcoal", "Grey"]);
+  return (darkGreys.has(aColor) && bColor === "Navy") || (darkGreys.has(bColor) && aColor === "Navy");
+}
 function sameColorBucket(a, b) {
   if (!a || !b || a === "Multi / pattern" || b === "Multi / pattern") return false;
   if (a === b) return true;
+  if (isDarkGreyNavyClash(a, b)) return true;
   const fa = colorFamily(a), fb = colorFamily(b);
   if (fa === "green" && fb === "green") return true;
   if (fa === "blue" && fb === "blue" && (a === "Navy" || b === "Navy")) return true;
@@ -664,16 +673,18 @@ function sameColorBucket(a, b) {
 function pairContrastScore(a, b) {
   if (!a || !b) return 0;
   let score = 0;
-  if (sameColorBucket(a.color, b.color)) {
+  if (isDarkGreyNavyClash(a.color, b.color)) {
+    score -= 60;
+  } else if (sameColorBucket(a.color, b.color)) {
     score -= 40;
   } else if (a.color && b.color && a.color !== b.color) {
-    score += 6;
+    score += 7;
   }
   const aLight = LIGHT_COLORS.has(a.color), aDark = DARK_COLORS.has(a.color);
   const bLight = LIGHT_COLORS.has(b.color), bDark = DARK_COLORS.has(b.color);
-  if ((aLight && bDark) || (aDark && bLight)) score += 6;
+  if ((aLight && bDark) || (aDark && bLight)) score += 7;
   else if (aLight && bLight) score -= 2;
-  else if (aDark && bDark) score += 1;
+  else if (aDark && bDark) score -= 2;
   return score;
 }
 const topBottomContrastScore = pairContrastScore;
@@ -698,6 +709,11 @@ function colorHarmonyScore(piecesList) {
   } else {
     score -= (nonMonoFamilies.length - 2) * 3;
   }
+  for (let i = 0; i < nonWatch.length; i++) {
+    for (let j = i + 1; j < nonWatch.length; j++) {
+      if (isDarkGreyNavyClash(nonWatch[i].color, nonWatch[j].color)) score -= 45;
+    }
+  }
   const top = nonWatch.find(p => p.cat === "Tops");
   const bottom = nonWatch.find(p => p.cat === "Bottoms");
   const outerwear = nonWatch.find(p => p.cat === "Outerwear");
@@ -706,14 +722,19 @@ function colorHarmonyScore(piecesList) {
   return score;
 }
 
-/* ================= notes-driven pairing rules ================= */
+/* ================= notes-driven & styling pairing rules ================= */
 const NOTE_TOKENS = [
+  {key:"joggers", rx:/\bjoggers?\b/i},
+  {key:"button_down", rx:/\b(button[\s-]?down|button[\s-]?up|oxford|dress shirt)\b/i},
+  {key:"zip_hoodie", rx:/\b(zip[\s-]?up\s*hoodie|zip\s*hoodie|hoodie|hoody)\b/i},
+  {key:"cotton_jacket", rx:/\b(cotton\s*jacket|canvas\s*jacket|twill\s*jacket|field\s*jacket)\b/i},
   {key:"linen", rx:/\blinen\b/i},
   {key:"shorts", rx:/\bshorts?\b/i},
   {key:"denim", rx:/\b(denim|jeans?)\b/i},
   {key:"suits", rx:/\bsuits?\b/i},
   {key:"loafers", rx:/\bloafers?\b/i},
   {key:"sneakers", rx:/\b(sneakers?|air force|af1|runners?)\b/i},
+  {key:"footwear", rx:/\b(shoes?|footwear|sneakers?|loafers?|boots?)\b/i},
   {key:"outerwear", rx:/\b(outerwear|blazer|jacket|coat|hoody|hoodie)\b/i},
   {key:"pants", rx:/\b(pants?|trousers?|chinos?)\b/i},
   {key:"green", rx:/\b(green|olive)\b/i},
@@ -736,8 +757,8 @@ function parseNotesPairingRules(p) {
   const clauses = notes.split(/[.;\n]+/);
   for (const rawClause of clauses) {
     const c = rawClause.toLowerCase();
-    const isNegative = /\b(don'?t|do not|never|avoid|no|skip|not)\b[^.!?\n]{0,30}\b(pair|wear|match|mix|combine|with)\b|\b(not with|no pairing with|avoid pairing)\b/.test(c);
-    const isPositive = !isNegative && /\b(pair|wear|match|best)\b[^.!?\n]{0,20}\bwith\b/.test(c);
+    const isNegative = /\b(don'?t|do not|never|avoid|no|skip|not)\b[^.!?\n]{0,45}\b(pair|wear|match|mix|combine|with|joggers?|button[\s-]?downs?|hoodies?|jackets?|shoes?|loafers?|sneakers?|shorts?|denim|linen)\b|\b(not with|no pairing with|avoid pairing|no joggers)\b/.test(c);
+    const isPositive = !isNegative && /\b(pair|wear|match|best)\b[^.!?\n]{0,25}\bwith\b/.test(c);
     if (!isNegative && !isPositive) continue;
     const targets = isNegative ? avoid : prefer;
     for (const t of NOTE_TOKENS) if (t.rx.test(c)) targets.add(t.key);
@@ -746,9 +767,14 @@ function parseNotesPairingRules(p) {
 }
 function pieceMatchesNoteKey(p, key) {
   const hay = pieceHaystack(p);
+  if (key === "joggers") return isJogger(p) || /\bjoggers?\b/i.test(hay);
+  if (key === "button_down") return isButtonDown(p) || /\b(button[\s-]?down|button[\s-]?up|oxford)\b/i.test(hay);
+  if (key === "zip_hoodie") return isZipHoodie(p) || /\b(zip[\s-]?up\s*hoodie|zip\s*hoodie|hoodie|hoody)\b/i.test(hay);
+  if (key === "cotton_jacket") return isCottonJacket(p);
   if (key === "shorts") return isShorts(p) || /\bshorts?\b/i.test(hay);
-  if (key === "pants") return p.cat === "Bottoms" && !isShorts(p);
+  if (key === "pants") return p.cat === "Bottoms" && !isShorts(p) && !isJogger(p);
   if (key === "suits") return p.cat === "Suits";
+  if (key === "footwear") return p.cat === "Shoes";
   if (key === "outerwear") return p.cat === "Outerwear";
   const tok = NOTE_TOKENS.find(t => t.key === key);
   return tok ? tok.rx.test(hay) : false;
@@ -761,11 +787,21 @@ function notesConflictBetween(a, b) {
   for (const k of rb.avoid) if (pieceMatchesNoteKey(a, k)) return true;
   return false;
 }
+function stylingConflictBetween(a, b) {
+  if (!a || !b) return false;
+  if (notesConflictBetween(a, b)) return true;
+  if (isDarkGreyNavyClash(a.color, b.color)) return true;
+  if ((isJogger(a) && isButtonDown(b)) || (isJogger(b) && isButtonDown(a))) return true;
+  if ((isZipHoodie(a) && isButtonDown(b)) || (isZipHoodie(b) && isButtonDown(a))) return true;
+  if ((isJogger(a) && isCottonJacket(b)) || (isJogger(b) && isCottonJacket(a))) return true;
+  return false;
+}
 function notesPairingScore(candidate, chosenSoFar) {
   let score = 0;
   const rc = parseNotesPairingRules(candidate);
   for (const existing of chosenSoFar) {
-    if (notesConflictBetween(candidate, existing)) score -= 60;
+    if (notesConflictBetween(candidate, existing)) score -= 80;
+    if (stylingConflictBetween(candidate, existing)) score -= 60;
     const re = parseNotesPairingRules(existing);
     for (const k of rc.prefer) if (pieceMatchesNoteKey(existing, k)) score += 6;
     for (const k of re.prefer) if (pieceMatchesNoteKey(candidate, k)) score += 6;
@@ -1199,8 +1235,9 @@ function pickBestCandidate(candidates, chosenSoFar, band, requiredFormality, isA
   if (!candidates.length) return null;
   const weatherFit = candidates.filter(p => fitsWeatherBand(p, band));
   const weatherPool = weatherFit.length ? weatherFit : candidates;
-  const nonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c)));
-  const pool = nonConflicting.length ? nonConflicting : weatherPool;
+  const strictNonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c) || stylingConflictBetween(p, c)));
+  const notesNonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c)));
+  const pool = strictNonConflicting.length ? strictNonConflicting : (notesNonConflicting.length ? notesNonConflicting : weatherPool);
   const recentIds = opts.recentIds || new Set();
   const avoidIds = opts.avoidIds || new Set();
   const jitterScale = opts.randomize ? 9.5 : 2.5;
@@ -1244,6 +1281,8 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
     let cands = pool.filter(p => p.cat === cat && !isWatch(p) && !chosen.some(x => x.id === p.id) && (!extraFilter || extraFilter(p)));
     if (!cands.length) return;
     if (optional && band === "hot" && cat === "Outerwear") return;
+    const noClash = cands.filter(p => !chosen.some(x => stylingConflictBetween(p, x)));
+    if (noClash.length) cands = noClash;
     if (cat === "Bottoms" || cat === "Outerwear") {
       const top = chosen.find(x => x.cat === "Tops");
       if (top) {
@@ -1261,6 +1300,8 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
 
     const shortsCands = pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && isShorts(p));
     let bottomCands = shortsCands.length ? shortsCands : pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && p.cat === "Bottoms");
+    const nonConfBottoms = bottomCands.filter(p => !chosen.some(x => stylingConflictBetween(p, x)));
+    if (nonConfBottoms.length) bottomCands = nonConfBottoms;
     if (bestTop) {
       const contrasted = bottomCands.filter(p => !sameColorBucket(bestTop.color, p.color));
       if (contrasted.length) bottomCands = contrasted;
