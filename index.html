@@ -640,6 +640,19 @@ const countWears = () => {
 };
 const wears = id => wearMap.get(id) || {n:0,last:""};
 const randomPick = arr => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+const randHistory = new Map();
+const randComboHistory = new Map();
+function recordRandHistory(key, ids) {
+  const prev = randHistory.get(key) || [];
+  const next = [...new Set([...ids, ...prev])].slice(0, 24);
+  randHistory.set(key, next);
+  const sig = [...ids].sort().join("|");
+  const prevCombos = randComboHistory.get(key) || [];
+  randComboHistory.set(key, [sig, ...prevCombos.filter(c => c !== sig)].slice(0, 15));
+}
+function getRandAvoidSet(key, extraIds = []) {
+  return new Set([...(randHistory.get(key) || []), ...extraIds]);
+}
 
 function inferFormality(p) {
   if (isWatch(p)) return "";
@@ -682,15 +695,16 @@ function sameColorBucket(a, b) {
   if (fa === "tan" && fb === "tan" && ((a === "Brown" && b === "Tan") || (a === "Tan" && b === "Brown"))) return true;
   return false;
 }
-function pairContrastScore(a, b) {
+function pairContrastScore(a, b, relaxMonochrome = false) {
   if (!a || !b) return 0;
+  if (relaxMonochrome && a.color === b.color) return 0;
   let score = 0;
   if (isNavyBlackClash(a.color, b.color)) {
-    score -= 90;
+    score -= relaxMonochrome ? 10 : 90;
   } else if (isDarkGreyNavyClash(a.color, b.color)) {
-    score -= 60;
+    score -= relaxMonochrome ? 6 : 60;
   } else if (sameColorBucket(a.color, b.color)) {
-    score -= 40;
+    score -= relaxMonochrome ? 0 : 40;
   } else if (a.color && b.color && a.color !== b.color) {
     score += 7;
   }
@@ -698,18 +712,18 @@ function pairContrastScore(a, b) {
   const bLight = LIGHT_COLORS.has(b.color), bDark = DARK_COLORS.has(b.color);
   if ((aLight && bDark) || (aDark && bLight)) score += 7;
   else if (aLight && bLight) score -= 2;
-  else if (aDark && bDark) score -= 2;
+  else if (aDark && bDark) score -= relaxMonochrome ? 0 : 2;
   return score;
 }
 const topBottomContrastScore = pairContrastScore;
 const topOuterwearContrastScore = pairContrastScore;
-function outerwearBottomContrastScore(outerwear, bottom) {
+function outerwearBottomContrastScore(outerwear, bottom, relaxMonochrome = false) {
   if (!outerwear || !bottom) return 0;
-  let score = pairContrastScore(outerwear, bottom);
-  if (isTanBeigeClash(outerwear.color, bottom.color)) score -= 80;
+  let score = pairContrastScore(outerwear, bottom, relaxMonochrome);
+  if (!relaxMonochrome && isTanBeigeClash(outerwear.color, bottom.color)) score -= 80;
   return score;
 }
-function colorHarmonyScore(piecesList) {
+function colorHarmonyScore(piecesList, relaxMonochrome = false) {
   const nonWatch = piecesList.filter(p => !isWatch(p));
   const groups = nonWatch.map(p => colorGroup(p.color));
   const families = nonWatch.map(p => colorFamily(p.color));
@@ -729,18 +743,20 @@ function colorHarmonyScore(piecesList) {
   } else {
     score -= (nonMonoFamilies.length - 2) * 3;
   }
-  for (let i = 0; i < nonWatch.length; i++) {
-    for (let j = i + 1; j < nonWatch.length; j++) {
-      if (isDarkGreyNavyClash(nonWatch[i].color, nonWatch[j].color)) score -= 45;
-      if (isNavyBlackClash(nonWatch[i].color, nonWatch[j].color)) score -= 80;
+  if (!relaxMonochrome) {
+    for (let i = 0; i < nonWatch.length; i++) {
+      for (let j = i + 1; j < nonWatch.length; j++) {
+        if (isDarkGreyNavyClash(nonWatch[i].color, nonWatch[j].color)) score -= 45;
+        if (isNavyBlackClash(nonWatch[i].color, nonWatch[j].color)) score -= 80;
+      }
     }
   }
   const top = nonWatch.find(p => p.cat === "Tops");
   const bottom = nonWatch.find(p => p.cat === "Bottoms");
   const outerwear = nonWatch.find(p => p.cat === "Outerwear");
-  score += topBottomContrastScore(top, bottom);
-  score += topOuterwearContrastScore(top, outerwear);
-  score += outerwearBottomContrastScore(outerwear, bottom);
+  score += topBottomContrastScore(top, bottom, relaxMonochrome);
+  score += topOuterwearContrastScore(top, outerwear, relaxMonochrome);
+  score += outerwearBottomContrastScore(outerwear, bottom, relaxMonochrome);
   return score;
 }
 
@@ -811,11 +827,11 @@ function notesConflictBetween(a, b) {
   for (const k of rb.avoid) if (pieceMatchesNoteKey(a, k)) return true;
   return false;
 }
-function stylingConflictBetween(a, b) {
+function stylingConflictBetween(a, b, relaxMonochrome = false) {
   if (!a || !b) return false;
   if (notesConflictBetween(a, b)) return true;
-  if (isDarkGreyNavyClash(a.color, b.color) || isNavyBlackClash(a.color, b.color)) return true;
-  if ((a.cat === "Outerwear" && b.cat === "Bottoms") || (a.cat === "Bottoms" && b.cat === "Outerwear")) {
+  if (!relaxMonochrome && (isDarkGreyNavyClash(a.color, b.color) || isNavyBlackClash(a.color, b.color))) return true;
+  if (!relaxMonochrome && ((a.cat === "Outerwear" && b.cat === "Bottoms") || (a.cat === "Bottoms" && b.cat === "Outerwear"))) {
     if (a.color && b.color && (a.color === b.color || sameColorBucket(a.color, b.color) || isTanBeigeClash(a.color, b.color))) return true;
   }
   if ((isJogger(a) && isButtonDown(b)) || (isJogger(b) && isButtonDown(a))) return true;
@@ -829,12 +845,12 @@ function stylingConflictBetween(a, b) {
   if ((isJogger(a) && isCottonJacket(b)) || (isJogger(b) && isCottonJacket(a))) return true;
   return false;
 }
-function notesPairingScore(candidate, chosenSoFar) {
+function notesPairingScore(candidate, chosenSoFar, relaxMonochrome = false) {
   let score = 0;
   const rc = parseNotesPairingRules(candidate);
   for (const existing of chosenSoFar) {
     if (notesConflictBetween(candidate, existing)) score -= 80;
-    if (stylingConflictBetween(candidate, existing)) score -= 90;
+    if (stylingConflictBetween(candidate, existing, relaxMonochrome)) score -= 90;
     const re = parseNotesPairingRules(existing);
     for (const k of rc.prefer) if (pieceMatchesNoteKey(existing, k)) score += 6;
     for (const k of re.prefer) if (pieceMatchesNoteKey(candidate, k)) score += 6;
@@ -885,12 +901,12 @@ function scorePieceForWeather(p, band, requiredFormality, isActivity) {
   const f = inferFormality(p);
   if (requiredFormality === "athletic" && f !== "athletic") s -= 6;
   else if (requiredFormality !== "athletic" && f === "athletic" && p.cat !== "Shoes") s -= 6;
-  if (isShorts(p) && band !== "hot" && requiredFormality !== "athletic") s -= 10;
+  if (isShorts(p) && band !== "hot" && requiredFormality !== "athletic") s -= 16;
 
   const ws = weatherOf(p);
   if (!ws.length) s += 3;
   else if (ws.includes(band)) s += 6;
-  else s -= 20;
+  else s -= 50;
 
   const mats = materialProfile(p);
   if (band === "hot" && mats.includes("breathable")) s += 3;
@@ -1276,45 +1292,66 @@ $("pform").addEventListener("input", e => { if (e.target.id === "pk-q") rPick();
 /* ================= coherent weather-aware outfit builder ================= */
 function pickBestCandidate(candidates, chosenSoFar, band, requiredFormality, isActivity, opts = {}) {
   if (!candidates.length) return null;
+  const relaxMonochrome = Boolean(opts.relaxMonochrome);
   const weatherFit = candidates.filter(p => fitsWeatherBand(p, band));
   const weatherPool = weatherFit.length ? weatherFit : candidates;
-  const strictNonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c) || stylingConflictBetween(p, c)));
+  const strictNonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c) || stylingConflictBetween(p, c, relaxMonochrome)));
   const notesNonConflicting = weatherPool.filter(p => !chosenSoFar.some(c => notesConflictBetween(p, c)));
   const pool = strictNonConflicting.length ? strictNonConflicting : (notesNonConflicting.length ? notesNonConflicting : weatherPool);
   const recentIds = opts.recentIds || new Set();
   const avoidIds = opts.avoidIds || new Set();
-  const jitterScale = opts.randomize ? 9.5 : 2.5;
+
+  if (opts.randomize) {
+    const freshPool = pool.filter(p => !avoidIds.has(p.id));
+    const samplePool = freshPool.length ? freshPool : pool;
+    const scored = samplePool.map(p => {
+      const test = [...chosenSoFar, p];
+      let score = scorePieceForWeather(p, band, requiredFormality, isActivity)
+        + colorHarmonyScore(test, relaxMonochrome) * 1.1
+        + materialHarmonyScore(test, band, isActivity) * 1.1
+        + notesPairingScore(p, chosenSoFar, relaxMonochrome)
+        + Math.random() * 8;
+      if (recentIds.has(p.id)) score -= (p.cat === "Tops" || p.cat === "Bottoms") ? 60 : 4;
+      return {p, score};
+    }).sort((a,b) => b.score - a.score);
+    const topScore = scored[0].score;
+    const viable = scored.filter(x => x.score >= topScore - 35);
+    const pickPool = viable.length >= 2 ? viable : scored;
+    return randomPick(pickPool).p;
+  }
+
   const ranked = pool.map(p => {
     const test = [...chosenSoFar, p];
     let score = scorePieceForWeather(p, band, requiredFormality, isActivity)
-      + colorHarmonyScore(test) * 2
+      + colorHarmonyScore(test, relaxMonochrome) * 2
       + materialHarmonyScore(test, band, isActivity) * 1.5
-      + notesPairingScore(p, chosenSoFar);
+      + notesPairingScore(p, chosenSoFar, relaxMonochrome);
     if (p.cat === "Bottoms") {
       const top = chosenSoFar.find(c => c.cat === "Tops");
-      if (top) score += topBottomContrastScore(top, p) * 2;
+      if (top) score += topBottomContrastScore(top, p, relaxMonochrome) * 2;
       const outerwear = chosenSoFar.find(c => c.cat === "Outerwear");
-      if (outerwear) score += outerwearBottomContrastScore(outerwear, p) * 2.5;
+      if (outerwear) score += outerwearBottomContrastScore(outerwear, p, relaxMonochrome) * 2.5;
     } else if (p.cat === "Tops") {
       const bottom = chosenSoFar.find(c => c.cat === "Bottoms");
-      if (bottom) score += topBottomContrastScore(p, bottom) * 2;
+      if (bottom) score += topBottomContrastScore(p, bottom, relaxMonochrome) * 2;
       const outerwear = chosenSoFar.find(c => c.cat === "Outerwear");
-      if (outerwear) score += topOuterwearContrastScore(p, outerwear) * 2;
+      if (outerwear) score += topOuterwearContrastScore(p, outerwear, relaxMonochrome) * 2;
     } else if (p.cat === "Outerwear") {
       const top = chosenSoFar.find(c => c.cat === "Tops");
-      if (top) score += topOuterwearContrastScore(top, p) * 2;
+      if (top) score += topOuterwearContrastScore(top, p, relaxMonochrome) * 2;
       const bottom = chosenSoFar.find(c => c.cat === "Bottoms");
-      if (bottom) score += outerwearBottomContrastScore(p, bottom) * 2.5;
+      if (bottom) score += outerwearBottomContrastScore(p, bottom, relaxMonochrome) * 2.5;
     }
     if (recentIds.has(p.id)) score -= (p.cat === "Tops" || p.cat === "Bottoms") ? 100 : 4;
     if (avoidIds.has(p.id)) score -= (p.cat === "Tops" || p.cat === "Bottoms") ? 14 : 7;
-    score += Math.random() * jitterScale;
+    score += Math.random() * 2.5;
     return {p, score};
   }).sort((a,b) => b.score - a.score);
   return ranked[0].p;
 }
 function buildCoherentLook(tempF, activity = "", opts = {}) {
   const isActivity = Boolean(activity);
+  const relaxMonochrome = isActivity && activity !== "going_out";
   const band = tempBand(tempF);
   const pool = isActivity
     ? recommendable().filter(p => actsOf(p).includes(activity))
@@ -1328,20 +1365,23 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
     let cands = pool.filter(p => p.cat === cat && !isWatch(p) && !chosen.some(x => x.id === p.id) && (!extraFilter || extraFilter(p)));
     if (!cands.length) return;
     if (optional && band === "hot" && cat === "Outerwear") return;
+    const weatherFit = cands.filter(p => fitsWeatherBand(p, band));
+    if (weatherFit.length) cands = weatherFit;
+    else if (optional) return;
     if (cat === "Tops" || cat === "Bottoms") {
       const notRecent = cands.filter(p => !recentIds.has(p.id));
       if (notRecent.length) cands = notRecent;
     }
-    const noClash = cands.filter(p => !chosen.some(x => stylingConflictBetween(p, x)));
+    const noClash = cands.filter(p => !chosen.some(x => stylingConflictBetween(p, x, relaxMonochrome)));
     if (noClash.length) cands = noClash;
-    if (cat === "Bottoms" || cat === "Outerwear") {
+    if (!relaxMonochrome && (cat === "Bottoms" || cat === "Outerwear")) {
       const top = chosen.find(x => x.cat === "Tops");
       if (top) {
         const contrasted = cands.filter(p => !sameColorBucket(top.color, p.color));
         if (contrasted.length) cands = contrasted;
       }
     }
-    if (cat === "Outerwear") {
+    if (!relaxMonochrome && cat === "Outerwear") {
       const bottom = chosen.find(x => x.cat === "Bottoms");
       if (bottom && bottom.color) {
         const diffFromBottom = cands.filter(p => !p.color || (p.color !== bottom.color && !sameColorBucket(p.color, bottom.color) && !isTanBeigeClash(p.color, bottom.color)));
@@ -1352,27 +1392,32 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
         }
       }
     }
-    const best = pickBestCandidate(cands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
+    const best = pickBestCandidate(cands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds, relaxMonochrome});
     if (best) chosen.push(best);
   };
   if (isActivity) {
     let topCands = pool.filter(p => !isWatch(p) && p.cat === "Tops");
+    const weatherTops = topCands.filter(p => fitsWeatherBand(p, band));
+    if (weatherTops.length) topCands = weatherTops;
     const freshTops = topCands.filter(p => !recentIds.has(p.id));
     if (freshTops.length) topCands = freshTops;
-    const bestTop = pickBestCandidate(topCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
+    const bestTop = pickBestCandidate(topCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds, relaxMonochrome});
     if (bestTop) chosen.push(bestTop);
 
-    const shortsCands = pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && isShorts(p));
-    let bottomCands = shortsCands.length ? shortsCands : pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && p.cat === "Bottoms");
+    let allBottomCands = pool.filter(p => !isWatch(p) && !chosen.some(x => x.id === p.id) && p.cat === "Bottoms");
+    const weatherBottoms = allBottomCands.filter(p => fitsWeatherBand(p, band));
+    if (weatherBottoms.length) allBottomCands = weatherBottoms;
+    const shortsCands = allBottomCands.filter(isShorts);
+    let bottomCands = (band === "hot" || activity === "running" || activity === "activewear") && shortsCands.length ? shortsCands : allBottomCands;
     const freshBottoms = bottomCands.filter(p => !recentIds.has(p.id));
     if (freshBottoms.length) bottomCands = freshBottoms;
-    const nonConfBottoms = bottomCands.filter(p => !chosen.some(x => stylingConflictBetween(p, x)));
+    const nonConfBottoms = bottomCands.filter(p => !chosen.some(x => stylingConflictBetween(p, x, relaxMonochrome)));
     if (nonConfBottoms.length) bottomCands = nonConfBottoms;
-    if (bestTop) {
+    if (!relaxMonochrome && bestTop) {
       const contrasted = bottomCands.filter(p => !sameColorBucket(bestTop.color, p.color));
       if (contrasted.length) bottomCands = contrasted;
     }
-    const bestBottom = pickBestCandidate(bottomCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds});
+    const bestBottom = pickBestCandidate(bottomCands, chosen, band, requiredFormality, isActivity, {...opts, recentIds, avoidIds, relaxMonochrome});
     if (bestBottom) chosen.push(bestBottom);
 
     addSlot("Shoes");
@@ -1382,9 +1427,10 @@ function buildCoherentLook(tempF, activity = "", opts = {}) {
   }
   addSlot("Tops");
   const chosenTop = chosen.find(x => x.cat === "Tops");
+  const isHot = band === "hot";
   const skipOuterwearForTop = Boolean(chosenTop && isNoOuterwearTop(chosenTop));
-  const allowOuterwear = band !== "hot" && !skipOuterwearForTop;
-  const bottomFilter = allowOuterwear ? p => !isShorts(p) : null;
+  const allowOuterwear = !isHot && !skipOuterwearForTop;
+  const bottomFilter = !isHot ? p => !isShorts(p) : null;
   addSlot("Bottoms", false, bottomFilter);
   if (!chosen.some(p => p.cat === "Bottoms")) addSlot("Bottoms");
   addSlot("Shoes");
@@ -1401,7 +1447,10 @@ function rOutfits() {
   $("otabs").innerHTML = [["planned","Plan"],["worn","Worn"]].map(([k,l]) => `<button role="tab" type="button" data-a="otab" data-v="${k}" aria-selected="${V.otab===k}">${l}</button>`).join("");
   $("outfits-body").innerHTML = V.otab === "worn" ? rWorn() : rPlanned();
 }
-const dayMeta = d => [d.city || V.city, d.tempF != null ? `${d.tempF}°F` : ""].filter(Boolean).join(" · ");
+const dayMeta = d => {
+  const t = d.tempF != null ? d.tempF : V.tempF;
+  return [d.city || V.city, t != null ? `${t}°F (${tempBand(t)})` : ""].filter(Boolean).join(" · ");
+};
 const dayRow = d => {
   const t = parse(d.date), isToday = d.date === iso();
   const assumedWorn = d.status === "worn" || d.date <= iso();
@@ -1600,10 +1649,18 @@ const ACT = {
     const date = b.dataset.v || iso();
     const existing = b.dataset.id ? rec("days", b.dataset.id) : null;
     const city = (existing && existing.city) || V.city;
-    const tempF = (await fetchCityForecastTemp(city, date)) ?? (existing && existing.tempF) ?? V.tempF;
-    const avoidIds = new Set([...(existing && existing.pieces ? existing.pieces : []), ...formPieces]);
+    const forecastT = await fetchCityForecastTemp(city, date);
+    const tempF = forecastT ?? (existing && existing.tempF) ?? V.tempF;
+    if (date === iso() && forecastT != null) {
+      V.tempF = forecastT;
+      V.weatherSource = `${city} high`;
+      lsSet("wi_tempF", String(V.tempF));
+    }
+    const histKey = `day:${date}`;
+    const avoidIds = getRandAvoidSet(histKey, [...(existing && existing.pieces ? existing.pieces : []), ...formPieces]);
     const pieces = buildCoherentLook(tempF, "", {date, ignoreDayId: existing ? existing.id : "", avoidIds, randomize:true});
     if (!pieces.length) return toast("Add some everyday-eligible pieces first");
+    recordRandHistory(histKey, pieces);
     const status = existing ? existing.status : (date <= iso() ? "worn" : "planned");
     const nextDay = {
       ...(existing || {id:uid(), name:"", note:"", loved:false}),
@@ -1621,13 +1678,30 @@ const ACT = {
       rForm();
     }
     render();
-    toast("Randomized outfit");
+    toast(`Randomized for ${tempF}°F (${tempBand(tempF)})`);
   },
   calday: b => { const k = b.dataset.v, ds = S.days.filter(d => d.date === k); dayForm(ds.find(d => d.status === "worn") || ds[0] || {date:k, status:k < iso() ? "worn" : "planned", city:V.city}); },
   fpadd: () => pick(formPieces, r => { formPieces = r; dirty = true; rForm(); }), fpx: b => { formPieces = formPieces.filter(x => x !== b.dataset.id); dirty = true; rForm(); },
   planday: b => dayForm({date:b.dataset.v, status:"planned", city:V.city}),
   press: b => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); dirty = true; },
-  actshuffle: b => { const a = b.dataset.v; const l = buildCoherentLook(V.tempF, a, {date:iso(), avoidIds:new Set(V.actLook[a] || []), randomize:true}); if (!l.length) return toast(`Tag some pieces for ${ACTIVITY_LABELS[a]} first`); V.actLook[a] = l; rActivities(); },
+  actshuffle: b => {
+    const a = b.dataset.v;
+    const histKey = `act:${a}`;
+    const recentCombos = new Set(randComboHistory.get(histKey) || []);
+    const avoidIds = getRandAvoidSet(histKey, V.actLook[a] || []);
+    let best = [];
+    for (let i = 0; i < 6; i++) {
+      const candidate = buildCoherentLook(V.tempF, a, {date:iso(), avoidIds: i < 3 ? avoidIds : new Set(), randomize:true});
+      if (!candidate.length) break;
+      best = candidate;
+      const sig = [...candidate].sort().join("|");
+      if (!recentCombos.has(sig)) break;
+    }
+    if (!best.length) return toast(`Tag some pieces for ${ACTIVITY_LABELS[a]} first`);
+    recordRandHistory(histKey, best);
+    V.actLook[a] = best;
+    rActivities();
+  },
   actpick: b => { const a = b.dataset.v; pick(V.actLook[a] || [], r => { V.actLook[a] = r.filter(id => { const p = piece(id); return !p || a === "going_out" || !isWatch(p); }); rActivities(); }, p => actsOf(p).includes(a) && (a === "going_out" || !isWatch(p))); },
   actx: b => { const a = b.dataset.v; V.actLook[a] = (V.actLook[a] || []).filter(x => x !== b.dataset.id); rActivities(); },
   actlog: b => { const a = b.dataset.v; dayForm({pieces:(V.actLook[a] || []).filter(id => { const p = piece(id); return !p || a === "going_out" || !isWatch(p); }), status:"worn", date:iso(), city:V.city, tempF:V.tempF, name:`${ACTIVITY_LABELS[a]} (${V.tempF}°F)`}); },
